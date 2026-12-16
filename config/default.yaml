@@ -1,0 +1,19 @@
+# 공용 설정. 각자 PC에서만 다른 값은 config/default.local.yaml에 덮어쓴다 (git 제외).
+
+network:
+  tank_host: 127.0.0.1      # 전차 자율 SW PC
+  c2_host: 127.0.0.1        # 지휘통제 PC
+  sim_host: 127.0.0.1       # 시뮬레이터 PC
+  status_pub_port: 5555     # 상황 정보 발행 (전차 → 지휘통제)
+  command_port: 5556        # 사격 승인·작전 명령 (요청–응답)
+  heartbeat_port: 5557
+
+heartbeat:
+  interval_s: 0.2           # 하트비트 전송 주기
+  timeout_s: 1.0            # 이 시간 동안 수신이 없으면 통신 두절로 판단 (TBD)
+
+threat:
+  near_distance_m: null     # 근거리(식별 거리) 기준. 팀 결정 필요 (TBD)
+
+fire_approval:
+  valid_s: null             # 승인 유효 시간. 팀 결정 필요 (TBD)

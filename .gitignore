@@ -1,0 +1,48 @@
+# ── Python ──────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# ── 가상환경 ─────────────────────────
+.venv/
+venv/
+env/
+
+# ── 비밀 정보 (LLM API 키 등) ─────────
+.env
+*.key
+
+# ── 개인 설정 (각자 PC의 IP·포트 등) ────
+config/*.local.*
+
+# ── 학습 데이터·모델 가중치 (용량 큼) ────
+data/
+datasets/
+weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+runs/
+
+# ── 기록 파일 (시험할 때마다 쌓임) ──────
+recordings/
+*.mcap
+logs/
+*.log
+
+# ── IDE ─────────────────────────────
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# ── Windows ─────────────────────────
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── 노트북 ───────────────────────────
+.ipynb_checkpoints/

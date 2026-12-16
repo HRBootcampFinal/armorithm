@@ -1,0 +1,23 @@
+# 줄바꿈을 저장소 안에서는 LF로 통일 (Windows에서 체크아웃 시 자동 변환)
+* text=auto
+
+*.py   text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.json text eol=lf
+*.txt  text eol=lf
+
+# Windows 전용 스크립트는 CRLF 유지
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# 바이너리
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.pt   binary
+*.pth  binary
+*.onnx binary
+*.mcap binary
