@@ -7,33 +7,47 @@
 
 | 폴더 | 내용 |
 | --- | --- |
-| `common/msgs/` | 두 SW가 주고받는 메시지 정의 (IDD) |
-| `common/transport/` | 통신 어댑터 (ZeroMQ) |
-| `tank_autonomy/adapters/sim/` | 시뮬레이터 연동 (어댑터) |
+| `common/msgs/` | Pydantic 메시지 정의 (전차·C2 공용) |
+| `tank_autonomy/adapters/sim/` | 시뮬레이터 HTTP API 연동 |
+| `tank_autonomy/adapters/c2_link/` | C2 WebSocket 연결 · 하트비트 · 재연결 · 두절 감지 |
 | `tank_autonomy/sense/perception/` | ① 인지: F1 탐지 · F2 포구 방향 · F3 거리·위치 |
 | `tank_autonomy/sense/tracking/` | ① 인지: F6 적 이동 추적 · 재출현 예측 |
 | `tank_autonomy/decide/threat/` | ② 판단: F4 위협 판단 · F5 위험 구역·탄착 지점 |
 | `tank_autonomy/decide/planning/` | ② 판단: F7 은폐·엄폐 위치 · 경로 계획 |
 | `tank_autonomy/decide/behavior/` | ② 판단: 행동 선택 상태 기계 |
 | `tank_autonomy/act/maneuver/` | ③ 행동: F8 전술 기동 · 선조준 |
-| `tank_autonomy/safety/` | 안전 감시자: 사격 승인 확인 · 통신 두절 대응 |
+| `tank_autonomy/safety/` | 안전 감시자: 사격 승인 재검증 · 통신 두절 시 사격 차단 |
+| `tank_autonomy/recorder/` | 전차 로컬 기록 (두절 중 기록 → 복구 후 보고) |
 | `tank_autonomy/app.py` | 파이프라인 조립 (sense → decide → act → safety) |
-| `c2/ui/` | 4분할 상황 화면 |
-| `c2/commands/` | 사격 승인 · 작전 명령 |
-| `c2/manual_control/` | 직접 조작 |
-| `c2/recorder/` | 기록·재생 |
-| `c2/llm_command/` | LLM 명령 변환 |
+| `c2/backend/main.py` | 지휘통제 백엔드 진입점 (FastAPI) |
+| `c2/backend/api/` | REST(승인·명령) + WebSocket(전차·브라우저) |
+| `c2/backend/state/` | 현재 상황 모음 (Model) |
+| `c2/backend/recorder/` | 모든 메시지 → MCAP 기록 |
+| `c2/backend/llm/` | 자유 문장 → 명령 변환 |
+| `c2/frontend/views/` | 4분할 화면, 상황도 (View) |
+| `c2/frontend/controls/` | 승인, 작전 명령, 직접 조작 (Controller) |
 | `config/` | 설정 파일 |
-| `docs/adr/` | 설계 결정 기록 |
-| `docs/meeting/` | 회의록 |
+| `docs/` | 문서, 팀 규칙 |
 
 ## 설치 (Windows)
 
+1. uv 설치 (처음 한 번)
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+2. PC 역할에 맞게 설치
+   ```powershell
+   uv sync --extra tank --extra dev   # 전차 자율 SW PC
+   uv sync --extra c2 --extra dev     # 지휘통제 PC
+   ```
+
+패키지 추가·업데이트 규칙은 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) 참고.
+
+## 실행
+
 ```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
+uv run python -m tank_autonomy.app          # 전차 자율 SW
+uv run uvicorn c2.backend.main:app          # 지휘통제 백엔드
 ```
 
 ## 설정

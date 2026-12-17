@@ -1,0 +1,36 @@
+[project]
+name = "armorithm"
+version = "0.1.0"
+description = "적 전차 외형 기반 사격 방향 예측과 지형을 이용한 생존 기동"
+requires-python = ">=3.11"
+dependencies = [          # 모든 PC 공통
+    "pydantic>=2.10",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+tank = [                  # 전차 자율 SW PC
+    "numpy>=2.0",
+    "httpx>=0.28",        # 시뮬레이터 HTTP API
+    "websockets>=14.0",   # C2 서버 연결
+    # torch, ultralytics(YOLO)는 GPU PC의 CUDA 버전 확인 후 추가
+]
+c2 = [                    # 지휘통제 PC
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "mcap>=1.2",
+]
+dev = [                   # 개발 도구
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["common", "tank_autonomy", "c2"]
+
+[tool.ruff]
+line-length = 100
