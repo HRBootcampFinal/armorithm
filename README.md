@@ -9,13 +9,15 @@
 | --- | --- |
 | `common/msgs/` | 두 SW가 주고받는 메시지 정의 (IDD) |
 | `common/transport/` | 통신 어댑터 (ZeroMQ) |
-| `tank_autonomy/sim_bridge/` | 시뮬레이터 연동 |
-| `tank_autonomy/perception/` | F1 탐지 · F2 포구 방향 · F3 거리·위치 |
-| `tank_autonomy/tracking/` | F6 적 이동 추적 · 재출현 예측 |
-| `tank_autonomy/threat/` | F4 위협 판단 · F5 위험 구역·탄착 지점 |
-| `tank_autonomy/planning/` | F7 은폐·엄폐 위치 · 경로 계획 |
-| `tank_autonomy/maneuver/` | F8 전술 기동 · 선조준 |
-| `tank_autonomy/safety/` | 사격 승인 확인 · 통신 두절 대응 |
+| `tank_autonomy/adapters/sim/` | 시뮬레이터 연동 (어댑터) |
+| `tank_autonomy/sense/perception/` | ① 인지: F1 탐지 · F2 포구 방향 · F3 거리·위치 |
+| `tank_autonomy/sense/tracking/` | ① 인지: F6 적 이동 추적 · 재출현 예측 |
+| `tank_autonomy/decide/threat/` | ② 판단: F4 위협 판단 · F5 위험 구역·탄착 지점 |
+| `tank_autonomy/decide/planning/` | ② 판단: F7 은폐·엄폐 위치 · 경로 계획 |
+| `tank_autonomy/decide/behavior/` | ② 판단: 행동 선택 상태 기계 |
+| `tank_autonomy/act/maneuver/` | ③ 행동: F8 전술 기동 · 선조준 |
+| `tank_autonomy/safety/` | 안전 감시자: 사격 승인 확인 · 통신 두절 대응 |
+| `tank_autonomy/app.py` | 파이프라인 조립 (sense → decide → act → safety) |
 | `c2/ui/` | 4분할 상황 화면 |
 | `c2/commands/` | 사격 승인 · 작전 명령 |
 | `c2/manual_control/` | 직접 조작 |
