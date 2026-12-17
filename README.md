@@ -8,7 +8,7 @@
 | 폴더 | 내용 |
 | --- | --- |
 | `common/msgs/` | Pydantic 메시지 정의 (전차·C2 공용) |
-| `tank_autonomy/adapters/sim/` | 시뮬레이터 HTTP API 연동 |
+| `tank_autonomy/adapters/sim/` | 시뮬레이터 연동 HTTP 서버 (시뮬레이터가 호출하는 엔드포인트 10개, IDD 3장) |
 | `tank_autonomy/adapters/c2_link/` | C2 WebSocket 연결 · 하트비트 · 재연결 · 두절 감지 |
 | `tank_autonomy/sense/perception/` | ① 인지: F1 탐지 · F2 포구 방향 · F3 거리·위치 |
 | `tank_autonomy/sense/tracking/` | ① 인지: F6 적 이동 추적 · 재출현 예측 |
@@ -27,7 +27,7 @@
 | `c2/frontend/views/` | 4분할 화면, 상황도 (View) |
 | `c2/frontend/controls/` | 승인, 작전 명령, 직접 조작 (Controller) |
 | `config/` | 설정 파일 |
-| `docs/` | 문서, 팀 규칙 |
+| `docs/` | SRS·IRS·IDD·SDD 사본(원본은 Notion), 팀 규칙. 목록은 [docs/README.md](docs/README.md) |
 
 ## 설치 (Windows)
 
