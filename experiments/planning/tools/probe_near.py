@@ -38,7 +38,7 @@ LOG_PATH = LOG_DIR / f"17_probe_versus_{TEST_LABEL}.csv"
 app = Flask(__name__)
 logging.getLogger("werkzeug").setLevel(logging.ERROR)  # "POST ... 200" 줄 숨김
 state = {"t0": None, "last_print": 0.0, "n_act": 0, "n_info": 0}
-csv_file = open(LOG_PATH, "w", newline="", encoding="utf-8-sig")
+csv_file = open(LOG_PATH, "w", newline="", encoding="utf-8-sig")  # noqa: SIM115
 writer = csv.writer(csv_file)
 writer.writerow(["t", "px", "pz", "turret", "ex", "ez", "e_turret", "e_target", "e_phase"])
 
@@ -57,7 +57,7 @@ def enemy_truth():
     try:
         with urllib.request.urlopen(ENEMY_STATE_URL, timeout=0.3) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 

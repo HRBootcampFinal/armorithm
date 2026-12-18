@@ -33,6 +33,7 @@
 #      j) 계산 중 같은 자리의 시야·지형 조회가 반복됨 -> 결과를 기억해 둠 (_MemoVis, _MemoTerrain, 값은 그대로)
 # ============================================================
 import heapq
+import itertools
 import json
 import math
 import time
@@ -110,7 +111,7 @@ def can_stop_here(st, goal, vf):
     run = abs(v) * TICK + v * v / (2 * duel.BRAKE_DEC)  # 명령이 먹기까지 + 제동 거리
     h = math.radians(st.heading)
     s = 1.0 if v >= 0 else -1.0
-    n = int(math.ceil(run / 0.5))
+    n = math.ceil(run / 0.5)
     pts = [
         (p[0] + s * math.sin(h) * run * i / max(n, 1), p[1] + s * math.cos(h) * run * i / max(n, 1))
         for i in range(n + 1)
@@ -169,7 +170,7 @@ def rollout(start, plan, vf, wi=1, limit=RUN_LIMIT):
     """계획대로 끝까지 -> (궤적 [(t,x,z)], 끊은 시각, 재노출?, 도착 시각)"""
     st = duel.TankState(start.x, start.z, start.heading, start.speed, start.cmd)
     hard = getattr(vf, "hard", None)
-    dt, per_tick = duel.DT, int(round(TICK / duel.DT))
+    dt, per_tick = duel.DT, round(TICK / duel.DT)
     traj, t_cut, reexp, k, cmd, w = [], None, False, 0, "STOP", 1.0
     while k * dt <= limit:
         t = k * dt
@@ -453,7 +454,11 @@ class CheckpointPlanner:
                 elif cut:
                     m = min(range(len(pts)), key=lambda n: math.dist(pts[n], (x, z)))
                     split = next(
-                        ((a + b) // 2 for a, b in zip(idx, idx[1:]) if a <= m <= b and b - a > 1),
+                        (
+                            (a + b) // 2
+                            for a, b in itertools.pairwise(idx)
+                            if a <= m <= b and b - a > 1
+                        ),
                         None,
                     )
                     if split is not None:

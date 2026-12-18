@@ -13,6 +13,7 @@
 #  - 시각은 /info 의 time (시뮬레이터 시계)을 씀: 가짜 시뮬레이터로 빠르게 돌려 검사할 수 있음
 # ============================================================
 import csv
+import itertools
 import json
 import logging
 import math
@@ -71,13 +72,13 @@ BRAKE = ("STOP", 1.0, "", 0.0)
 def build_steps():
     steps = []
     for k, (hd, x) in enumerate([(270.0, WEST_X), (90.0, EAST_X), (270.0, WEST_X)], 1):
-        steps.append(dict(kind="face", name=f"강{k} 방향 맞춤", heading=hd))
-        steps.append(dict(kind="cross", name=f"강{k}", heading=hd, x=x))
+        steps.append({"kind": "face", "name": f"강{k} 방향 맞춤", "heading": hd})
+        steps.append({"kind": "cross", "name": f"강{k}", "heading": hd, "x": x})
     for k, (ww, ad, aw) in enumerate(TURNS, 1):
-        steps.append(dict(kind="goto", name=f"꺾기{k} 출발점으로", to=HOME))
-        steps.append(dict(kind="face", name=f"꺾기{k} 방향 맞춤", heading=90.0))
-        steps.append(dict(kind="run", name=f"꺾기{k} 가속", ww=ww))
-        steps.append(dict(kind="turn", name=f"꺾기{k}", ww=ww, ad=ad, aw=aw))
+        steps.append({"kind": "goto", "name": f"꺾기{k} 출발점으로", "to": HOME})
+        steps.append({"kind": "face", "name": f"꺾기{k} 방향 맞춤", "heading": 90.0})
+        steps.append({"kind": "run", "name": f"꺾기{k} 가속", "ww": ww})
+        steps.append({"kind": "turn", "name": f"꺾기{k}", "ww": ww, "ad": ad, "aw": aw})
     return steps
 
 
@@ -113,7 +114,7 @@ class Runner:
             folder = ROOT / "logs" / "M4"
             folder.mkdir(parents=True, exist_ok=True)
             self.base = folder / f"m4_2_drive_{datetime.now():%m%d_%H%M%S}"
-            self.file = open(f"{self.base}.csv", "w", newline="", encoding="utf-8-sig")
+            self.file = open(f"{self.base}.csv", "w", newline="", encoding="utf-8-sig")  # noqa: SIM115
             self.writer = csv.writer(self.file)
             self.writer.writerow(
                 ["t", "step", "x", "z", "heading", "speed", "ws", "ws_w", "ad", "ad_w"]
@@ -246,21 +247,21 @@ def summarize(rows):
         v_in = abs(run[-1][5])
         late = [r for r in tr if r[0] >= tr[0][0] + TICK] or tr  # 명령이 먹는 첫 틱은 빼고
         dt = late[-1][0] - late[0][0]
-        turned = sum(abs(adiff(b[4], a[4])) for a, b in zip(late, late[1:]))
+        turned = sum(abs(adiff(b[4], a[4])) for a, b in itertools.pairwise(late))
         rate = turned / dt if dt > 0 else 0.0
         v = sum(abs(r[5]) for r in late) / len(late)
         out["turns"].append(
-            dict(
-                no=k,
-                ws_weight=ww,
-                steer=ad,
-                steer_weight=aw,
-                speed_in=round(v_in, 1),
-                speed_turning=round(v, 1),
-                speed_min=round(min(abs(r[5]) for r in late), 1),
-                deg_per_s=round(rate, 1),
-                radius_m=round(v / math.radians(rate), 1) if rate > 1 else None,
-            )
+            {
+                "no": k,
+                "ws_weight": ww,
+                "steer": ad,
+                "steer_weight": aw,
+                "speed_in": round(v_in, 1),
+                "speed_turning": round(v, 1),
+                "speed_min": round(min(abs(r[5]) for r in late), 1),
+                "deg_per_s": round(rate, 1),
+                "radius_m": round(v / math.radians(rate), 1) if rate > 1 else None,
+            }
         )
     for k in (1, 2, 3):
         cr = [r for r in rows if r[1] == f"강{k}" and r[6] == "W"]
@@ -272,18 +273,18 @@ def summarize(rows):
         def mean(a):
             return round(sum(abs(r[5]) for r in a) / len(a), 1) if a else None
 
-        sec = sum(b[0] - a[0] for a, b in zip(cr, cr[1:]) if is_water(a[2], a[3]))
+        sec = sum(b[0] - a[0] for a, b in itertools.pairwise(cr) if is_water(a[2], a[3]))
         out["water"].append(
-            dict(
-                no=k,
-                seconds_in_water=round(sec, 1),
-                speed_water=mean(wet),
-                speed_land=mean(dry),
-                speed_enter=round(abs(wet[0][5]), 1) if wet else None,
-                speed_water_max=round(max((abs(r[5]) for r in wet), default=0), 1),
-                speed_water_min=round(min((abs(r[5]) for r in wet), default=0), 1),
-                lowest_ground_m=round(min((T.height(r[2], r[3]) for r in wet), default=0), 1),
-            )
+            {
+                "no": k,
+                "seconds_in_water": round(sec, 1),
+                "speed_water": mean(wet),
+                "speed_land": mean(dry),
+                "speed_enter": round(abs(wet[0][5]), 1) if wet else None,
+                "speed_water_max": round(max((abs(r[5]) for r in wet), default=0), 1),
+                "speed_water_min": round(min((abs(r[5]) for r in wet), default=0), 1),
+                "lowest_ground_m": round(min((T.height(r[2], r[3]) for r in wet), default=0), 1),
+            }
         )
     return out
 

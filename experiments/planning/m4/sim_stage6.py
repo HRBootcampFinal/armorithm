@@ -39,13 +39,13 @@ from datetime import datetime
 
 import numpy as np
 
-from tank_autonomy.decide.planning.m4 import aim
-from tank_autonomy.decide.planning.m4 import turret as tr
-from tank_autonomy.decide.planning.m4 import drive as d
-from tank_autonomy.decide.planning.m4 import evade as ev
-from experiments.planning.truth.enemy_state import from_enemy_state
 from experiments.planning.m4 import explain
 from experiments.planning.m4 import sim_stage5 as s5
+from experiments.planning.truth.enemy_state import from_enemy_state
+from tank_autonomy.decide.planning.m4 import aim
+from tank_autonomy.decide.planning.m4 import drive as d
+from tank_autonomy.decide.planning.m4 import evade as ev
+from tank_autonomy.decide.planning.m4 import turret as tr
 
 REPLAN_LEFT = 15.0  # 진지까지 이만큼 남으면 다시 판단 안 함 (m)
 HIT_R = 5.0  # 포탄이 떨어진 곳이 우리에게서 이 안이면 맞은 것 (m, 차체 반 길이 3.5 + 여유)
@@ -121,19 +121,22 @@ class Run6(s5.Run):
         if self.prep_job is not None and self.prep_job.is_alive():
             return
         state = EV.ahead(
-            dict(
-                pos=self.pos, heading=self.heading, speed=max(0.0, self.speed), last=self.last_cmd
-            ),
+            {
+                "pos": self.pos,
+                "heading": self.heading,
+                "speed": max(0.0, self.speed),
+                "last": self.last_cmd,
+            },
             cmd,
         )
         state = {k: v for k, v in state.items() if k not in ("pre", "t0")}  # 다음 틱 = 시각 0
-        box = dict(state=state, due=self.t + d.TICK)
+        box = {"state": state, "due": self.t + d.TICK}
         org = (s5.ROUTE, d.load_places()["finish"], self.f.i)
 
         def work():
             try:
                 box["prep"] = EV.prepare(state, org)
-            except Exception as ex:
+            except Exception as ex:  # noqa: BLE001
                 box["error"] = repr(ex)
 
         self.ready = (
@@ -166,12 +169,12 @@ class Run6(s5.Run):
                 return False
             prep = EV.renew(
                 box["prep"],
-                dict(
-                    pos=self.pos,
-                    heading=self.heading,
-                    speed=max(0.0, self.speed),
-                    last=self.last_cmd,
-                ),
+                {
+                    "pos": self.pos,
+                    "heading": self.heading,
+                    "speed": max(0.0, self.speed),
+                    "last": self.last_cmd,
+                },
             )
             if not any(r.drives_ok or r.risky for r, *_ in prep["items"]):
                 return False
@@ -184,7 +187,7 @@ class Run6(s5.Run):
             e_delay=ev.E_DELAY if first else 0.0,
         )
         self.obs_prev = (obs.x, obs.z)
-        self.apply(out, dict(t=t, obs=obs, ms=(wall.perf_counter() - t0) * 1000))
+        self.apply(out, {"t": t, "obs": obs, "ms": (wall.perf_counter() - t0) * 1000})
         return True
 
     def think(self, t, e, cmd, stuck=False):
@@ -205,9 +208,12 @@ class Run6(s5.Run):
         ):
             return
         state = EV.ahead(
-            dict(
-                pos=self.pos, heading=self.heading, speed=max(0.0, self.speed), last=self.last_cmd
-            ),
+            {
+                "pos": self.pos,
+                "heading": self.heading,
+                "speed": max(0.0, self.speed),
+                "last": self.last_cmd,
+            },
             cmd,
         )
         cur = None if self.cp is None or stuck else (self.route_now, self.cp, self.f.i)
@@ -216,7 +222,7 @@ class Run6(s5.Run):
             if self.cp is None and not stuck
             else None
         )
-        box = dict(t=t, obs=obs, cmd=cmd, stuck=stuck)
+        box = {"t": t, "obs": obs, "cmd": cmd, "stuck": stuck}
 
         def work():
             t0 = wall.perf_counter()
@@ -229,7 +235,7 @@ class Run6(s5.Run):
                     drift=(0.0,) if still else ev.ENEMY_DRIFT,
                     e_delay=ev.E_DELAY if first else 0.0,
                 )
-            except Exception as ex:  # 판단이 죽어도 주행은 계속
+            except Exception as ex:  # 판단이 죽어도 주행은 계속  # noqa: BLE001
                 box["error"] = repr(ex)
             box["ms"] = (wall.perf_counter() - t0) * 1000
 
@@ -284,17 +290,20 @@ class Run6(s5.Run):
             brake_to_center=True,
         )
         o = box["obs"]
-        rec = dict(
-            t=round(t, 1),
-            ms=round(box["ms"]),
-            obs=dict(
-                x=round(o.x, 1), z=round(o.z, 1), yaw=round(o.yaw, 1), pitch=round(o.pitch, 1)
-            ),
-            chosen=b.brief(),
-            left_by="stuck" if box.get("stuck") else "",
-            others=[r.brief() for r in out["results"][1:6]],
-            by_cp=explain.per_cp(out["results"] or [b]),
-        )
+        rec = {
+            "t": round(t, 1),
+            "ms": round(box["ms"]),
+            "obs": {
+                "x": round(o.x, 1),
+                "z": round(o.z, 1),
+                "yaw": round(o.yaw, 1),
+                "pitch": round(o.pitch, 1),
+            },
+            "chosen": b.brief(),
+            "left_by": "stuck" if box.get("stuck") else "",
+            "others": [r.brief() for r in out["results"][1:6]],
+            "by_cp": explain.per_cp(out["results"] or [b]),
+        }
         if self.decision is None:
             self.decision = dict(rec, switches=[])
         else:
@@ -318,7 +327,7 @@ class Run6(s5.Run):
                 ),
                 flush=True,
             )
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             print(f"  (판단 이유 출력 실패: {ex!r})", flush=True)
         return True
 
@@ -338,9 +347,12 @@ class Run6(s5.Run):
             hit = any(k in name for k in ("tank", "player", "blue")) or (
                 away is not None and away <= HIT_R
             )
-            self.bullets[b["t"]] = dict(
-                t=round(t, 1), data=x, away_m=None if away is None else round(away, 1), hit_us=hit
-            )
+            self.bullets[b["t"]] = {
+                "t": round(t, 1),
+                "data": x,
+                "away_m": None if away is None else round(away, 1),
+                "hit_us": hit,
+            }
             print(
                 f"  [{t:5.1f}초] 포탄: {x.get('hit')} / 우리와 {'?' if away is None else round(away)} m -> {'맞음!' if hit else '안 맞음'}",
                 flush=True,
@@ -528,22 +540,22 @@ class Run6(s5.Run):
             if self.live is None:
                 s5.OUT.mkdir(parents=True, exist_ok=True)
                 self.live = s5.OUT / f"live_{s5.NAME}_{datetime.now():%m%d_%H%M%S}.jsonl"
-            row = dict(
-                t=round(self.t - self.t0, 2),
-                us=[round(v, 1) for v in self.pos],
-                heading=round(self.heading, 1),
-                speed=round(self.speed, 1),
-                view=round(self.pose.view, 1),
-                in_camera=self.in_camera,
-                visible=self.visible,
-                cp=None if self.cp is None else self.cp["id"],
-                enemy={
+            row = {
+                "t": round(self.t - self.t0, 2),
+                "us": [round(v, 1) for v in self.pos],
+                "heading": round(self.heading, 1),
+                "speed": round(self.speed, 1),
+                "view": round(self.pose.view, 1),
+                "in_camera": self.in_camera,
+                "visible": self.visible,
+                "cp": None if self.cp is None else self.cp["id"],
+                "enemy": {
                     k: (e or {}).get(k)
                     for k in ("x", "z", "turret_yaw", "turret_pitch", "phase", "shots", "bullets")
                 },
-                verdict=self.verdict,
-                collided=self.collided,
-            )
+                "verdict": self.verdict,
+                "collided": self.collided,
+            }
             with open(self.live, "a", encoding="utf-8") as fp:
                 fp.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
         except OSError as ex:
@@ -561,43 +573,43 @@ class Run6(s5.Run):
             + ((self.pos[1] - self.cp["z"]) / (self.cp["h"] / 2)) ** 2
             <= 1
         )
-        res = dict(
-            scenario=s5.NAME,
-            kind=s5.SC["kind"],
-            mode="evade" if EVADE else "baseline",
-            success=ok,
-            outcome=outcome,
-            reason=why,
-            time_s=round(t, 1),
-            arrive_s=None if self.t_arrive is None else round(self.t_arrive, 1),
-            checkpoint=None if self.cp is None else self.cp["id"],
-            inside_circle=bool(inside),
-            stops_midway=self.stops,
-            collisions=self.collisions,
-            collided=self.collided,
-            detection=self.found,
-            verdict=None
+        res = {
+            "scenario": s5.NAME,
+            "kind": s5.SC["kind"],
+            "mode": "evade" if EVADE else "baseline",
+            "success": ok,
+            "outcome": outcome,
+            "reason": why,
+            "time_s": round(t, 1),
+            "arrive_s": None if self.t_arrive is None else round(self.t_arrive, 1),
+            "checkpoint": None if self.cp is None else self.cp["id"],
+            "inside_circle": bool(inside),
+            "stops_midway": self.stops,
+            "collisions": self.collisions,
+            "collided": self.collided,
+            "detection": self.found,
+            "verdict": None
             if self.verdict is None
             else {
                 k: (v if isinstance(v, bool) else None if math.isinf(v) else round(v, 2))
                 for k, v in self.verdict.items()
             },
-            exposed_s=round(
+            "exposed_s": round(
                 sum(r[13] for r in self.track if self.found and r[0] >= self.found["t"] - 0.05)
                 * d.TICK,
                 1,
             ),
-            watched_s=round(sum(r[14] for r in self.track) * d.TICK, 1),
-            original_risk=self.original_risk,
-            decision=self.decision,
-            shots=shots,
-            bullets=list(self.bullets.values()),
-            hit_s=self.hit,
-            shot_after_seen_s=shots[0]["t_after_seen"] if shots else None,
-            enemy_aimed_s=(e["t_yaw_aimed"] - e["t_seen"])
+            "watched_s": round(sum(r[14] for r in self.track) * d.TICK, 1),
+            "original_risk": self.original_risk,
+            "decision": self.decision,
+            "shots": shots,
+            "bullets": list(self.bullets.values()),
+            "hit_s": self.hit,
+            "shot_after_seen_s": shots[0]["t_after_seen"] if shots else None,
+            "enemy_aimed_s": (e["t_yaw_aimed"] - e["t_seen"])
             if e.get("t_seen") and e.get("t_yaw_aimed")
             else None,
-        )
+        }
         s5.OUT.mkdir(parents=True, exist_ok=True)
         base = s5.OUT / f"m4_5_{s5.NAME}_{res['mode']}_{datetime.now():%m%d_%H%M%S}"
         with open(f"{base}.json", "w", encoding="utf-8") as fp:
@@ -613,7 +625,7 @@ class Run6(s5.Run):
             self.live.unlink(missing_ok=True)
         try:
             plot(res, self.ours, self.theirs, self.route_now, f"{base}.png")
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             print(f"  (그림 저장 실패: {ex})")
         f, dc = self.found, self.decision
         print(

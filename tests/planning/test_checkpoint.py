@@ -8,23 +8,23 @@ import time
 
 import pytest
 
+from experiments.planning.m2.run_checkpoint import drive_until_danger
 from tank_autonomy.decide.planning.common.config import MAPS_DIR
+from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.map_loader import (
-    load_map,
-    MapData,
-    Obstacle,
     Checkpoint,
     DangerZone,
+    MapData,
+    Obstacle,
+    load_map,
 )
-from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.m2.checkpoint import (
-    choose_nearest,
     choose_by_straight,
-    oracle,
+    choose_nearest,
     judge,
+    oracle,
     usable_checkpoints,
 )
-from experiments.planning.m2.run_checkpoint import drive_until_danger
 
 TRAP_MAP = MAPS_DIR / "test_map_05_checkpoint.json"
 SIGNAL_POS = (107.2, 54.9)  # 5단계 가상 주행에서 나온 위험 신호 지점
@@ -132,7 +132,7 @@ def test_decision_time(trap):
 def test_danger_signal_at_zone_edge():
     wps = [(0.0, 50.0), (100.0, 50.0)]  # 오른쪽으로 곧게 가는 길
     zone = DangerZone("DZ", 60, 50, radius=10)  # x 50~70 구간이 위험
-    trail, t_sig, p_sig, z = drive_until_danger(wps, [zone], speed=10.0, dt=0.1)
+    _trail, t_sig, p_sig, z = drive_until_danger(wps, [zone], speed=10.0, dt=0.1)
     assert z is zone
     assert 50.0 <= p_sig[0] <= 51.0  # 가장자리(x=50) 바로 다음에서 신호
     assert t_sig == pytest.approx(5.0, abs=0.15)  # 50 ÷ 속도 10 = 5초

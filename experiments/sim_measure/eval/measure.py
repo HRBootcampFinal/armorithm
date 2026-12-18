@@ -1,11 +1,12 @@
 # ============================================================
 # 셀1: 설정 / 측정 순서 / 공유 메모리
 # ============================================================
-import os
 import csv
-import time
+import os
 import threading
-from flask import Flask, request, jsonify
+import time
+
+from flask import Flask, jsonify, request
 
 # ---------- 저장 경로 ----------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
@@ -304,8 +305,8 @@ except KeyboardInterrupt:
 # ============================================================
 # 셀5: 측정 결과 계산 + 결과표·요약 파일 저장
 # ============================================================
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import numpy as np
+import pandas as pd
 
 INFO_LOG, ACTION_LOG, BULLET_LOG = STATE["info_log"], STATE["action_log"], STATE["bullet_log"]
 RUN_ID = STATE["run_id"]

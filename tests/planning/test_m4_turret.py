@@ -1,9 +1,9 @@
 # 셀44-17: 적을 보되 포신이 장애물에 안 걸리는지
-# ruff: noqa: E402
 from tests.planning.need import need_m4
 
 need_m4()  # 맵 데이터나 추가 패키지가 없으면 이 파일은 건너뜀
 
+import itertools
 import math
 
 import numpy as np
@@ -49,7 +49,7 @@ def test_swings_away_before_the_rock():
         + [(155.5 - 3.5 * k, 23.5) for k in range(5)]
         + [(143.0, 25.0)] * 10
     )
-    heads = [d.bearing(a, b) if a != b else 290.0 for a, b in zip(path, path[1:])]
+    heads = [d.bearing(a, b) if a != b else 290.0 for a, b in itertools.pairwise(path)]
     enemy, view = (140.5, 150.9), 345.0
     straight = [d.bearing(p, enemy) for p in path]
     assert any(

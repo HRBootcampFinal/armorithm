@@ -14,7 +14,6 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-
 LIMIT = 100.0  # 이 (가상) 초 안에 안 끝나면 '끝나지 않음'
 
 
@@ -69,29 +68,32 @@ class Shell:
                     abs(dx * math.cos(a) - dz * math.sin(a)) < 1.8
                     and T.height(us.x, us.z) <= y <= T.height(us.x, us.z) + 2.4
                 ):
-                    return dict(hit="tank", x=x, y=y, z=z)
+                    return {"hit": "tank", "x": x, "y": y, "z": z}
             if y <= T.height(x, z):
-                return dict(hit="terrain", x=x, y=y, z=z)
+                return {"hit": "terrain", "x": x, "y": y, "z": z}
             if (
                 (B[:, 0] <= x) & (x <= B[:, 1]) & (B[:, 2] <= z) & (z <= B[:, 3]) & (y <= B[:, 4])
             ).any():
-                return dict(hit="obstacle", x=x, y=y, z=z)
-        return dict(hit="none", x=x, y=y, z=z) if self.r > 300 else None
+                return {"hit": "obstacle", "x": x, "y": y, "z": z}
+        return {"hit": "none", "x": x, "y": y, "z": z} if self.r > 300 else None
 
 
 def run(arg):
     name, mode, delay, out = arg
     os.environ["M4_FIRE"] = "1"
     import builtins
+
     import numpy as np
 
-    log = open(Path(out) / f"{name}_{mode}_{delay}.txt", "w", encoding="utf-8")
+    log = open(Path(out) / f"{name}_{mode}_{delay}.txt", "w", encoding="utf-8")  # noqa: SIM115
 
     def say(*a, **k):
         return builtins.print(*a, file=log, flush=True)
 
+    from experiments.planning.m4 import enemy_m4
+    from experiments.planning.m4 import sim_stage5 as s5
+    from experiments.planning.m4 import sim_stage6 as s6
     from tank_autonomy.decide.planning.m4 import drive as d
-    from experiments.planning.m4 import enemy_m4, sim_stage5 as s5, sim_stage6 as s6
 
     enemy_m4.log_shell = lambda *a: None  # 가짜 포탄은 실제 포탄 기록(shells.csv)에 안 남김
     enemy_m4.print = lambda *a, **k: None
@@ -163,8 +165,8 @@ def run(arg):
         "J", (), {"dump": staticmethod(lambda r, fp, **k: (result.update(r), keep(r, fp, **k)))}
     )
     true_h, flying = [], []
-    from tank_autonomy.decide.planning.m4 import turret as tr
     from tank_autonomy.decide.planning.common.terrain import HALF_LEN, HALF_WID
+    from tank_autonomy.decide.planning.m4 import turret as tr
 
     side = np.array(
         [
@@ -234,7 +236,7 @@ def run(arg):
                 flying.append(Shell(s5.SIGHT.T, s5.SIGHT, (en.x, en.z), tur, pit))
             if sec <= 0:
                 continue
-            for _ in range(int(round(sec / 0.1))):
+            for _ in range(round(sec / 0.1)):
                 h0 = us.h
                 us.run(cu, 0.1)
                 for sh in list(flying):

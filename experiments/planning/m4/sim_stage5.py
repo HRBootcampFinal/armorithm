@@ -24,15 +24,15 @@ from datetime import datetime
 import numpy as np
 from flask import Flask, jsonify, request
 
+from experiments.planning.m4.measure_map import match, parse
 from tank_autonomy.decide.planning.common.terrain import ROOT, get_terrain
 from tank_autonomy.decide.planning.m4 import drive as d
 from tank_autonomy.decide.planning.m4 import obstacles as ob
 from tank_autonomy.decide.planning.m4 import scenario as sn
 from tank_autonomy.decide.planning.m4 import sight as si
-from experiments.planning.m4.measure_map import match, parse
 
-PORT = int(os.environ.get("M4_PORT", 5000))
-ENEMY_URL = f"http://127.0.0.1:{os.environ.get('M4_ENEMY_PORT', 5100)}/state"
+PORT = int(os.environ.get("M4_PORT", 5000))  # noqa: PLW1508
+ENEMY_URL = f"http://127.0.0.1:{os.environ.get('M4_ENEMY_PORT', 5100)}/state"  # noqa: PLW1508
 ROUTE_NAME = "mid"
 TIME_LIMIT = 240.0
 OUT = ROOT / "logs" / "M4"
@@ -44,7 +44,7 @@ def enemy_state():
     try:
         with urllib.request.urlopen(ENEMY_URL, timeout=0.3) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -154,16 +154,16 @@ class Run:
         self.visible = self.contact and SIGHT.mutual(self.pos, en)
         if self.in_camera and self.found is None:
             off = abs(d.adiff(d.bearing(self.pos, en), self.heading))
-            self.found = dict(
-                t=round(t, 1),
-                us=[round(x, 1) for x in self.pos],
-                enemy=[round(x, 1) for x in en],
-                dist_m=round(math.dist(self.pos, en)),
-                off_deg=round(off),
-                progress=round(float(ROUTE.s[self.f.i] / ROUTE.length), 2),
-                hidden_by=SIGHT.why_hidden(*self.prev) if self.prev else "처음부터 보임",
-                before_signal=self.phase == "접근",
-            )
+            self.found = {
+                "t": round(t, 1),
+                "us": [round(x, 1) for x in self.pos],
+                "enemy": [round(x, 1) for x in en],
+                "dist_m": round(math.dist(self.pos, en)),
+                "off_deg": round(off),
+                "progress": round(float(ROUTE.s[self.f.i] / ROUTE.length), 2),
+                "hidden_by": SIGHT.why_hidden(*self.prev) if self.prev else "처음부터 보임",
+                "before_signal": self.phase == "접근",
+            }
             f = self.found
             print(
                 f"\n  ★ [{t:5.1f}초] 적 발견! 거리 {f['dist_m']} m / 정면에서 {f['off_deg']}° / 경로 {f['progress']:.0%} "
@@ -238,25 +238,25 @@ class Run:
         e = self.enemy or {}
         shots = e.get("shots") or []
         yaw = e["t_yaw_aimed"] - e["t_seen"] if e.get("t_seen") and e.get("t_yaw_aimed") else None
-        res = dict(
-            scenario=NAME,
-            kind=SC["kind"],
-            arrived=ok,
-            reason=why,
-            time_s=round(t, 1),
-            stops_midway=self.stops,
-            collisions=self.collisions,
-            detection=self.found,
-            enemy_yaw_aimed_s=None if yaw is None else round(yaw, 1),
-            enemy_could_fire_s=shots[0]["t_after_seen"] if shots else None,
-        )
+        res = {
+            "scenario": NAME,
+            "kind": SC["kind"],
+            "arrived": ok,
+            "reason": why,
+            "time_s": round(t, 1),
+            "stops_midway": self.stops,
+            "collisions": self.collisions,
+            "detection": self.found,
+            "enemy_yaw_aimed_s": None if yaw is None else round(yaw, 1),
+            "enemy_could_fire_s": shots[0]["t_after_seen"] if shots else None,
+        }
         OUT.mkdir(parents=True, exist_ok=True)
         base = OUT / f"m4_4_{NAME}_{datetime.now():%m%d_%H%M%S}"
         with open(f"{base}.json", "w", encoding="utf-8") as fp:
             json.dump(res, fp, ensure_ascii=False, indent=2)
         try:
             plot(res, self.ours, self.theirs, f"{base}.png")
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             print(f"  (그림 저장 실패: {ex})")
         f = self.found
         print(f"\n===== {NAME}: {why} ({t:.1f}초) / 멈춤 {self.stops} / 충돌 {self.collisions}")

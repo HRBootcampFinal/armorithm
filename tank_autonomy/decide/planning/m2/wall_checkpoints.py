@@ -9,7 +9,7 @@
 #  - 벽 자체도 장애물 (전차가 못 지나감). 벽이 아닌 것은 전부 일반 장애물
 #  - 단독 실행 (시험 1 배치도 좌표로 확인): python -m tank_autonomy.decide.planning.m2.wall_checkpoints
 # ============================================================
-from tank_autonomy.decide.planning.common.config import INFLATE, EDGE_MARGIN
+from tank_autonomy.decide.planning.common.config import EDGE_MARGIN, INFLATE
 from tank_autonomy.decide.planning.common.map_loader import Checkpoint, Obstacle
 
 WALL_THIN_MAX = 2.0  # 이보다 얇으면 벽 후보
@@ -72,21 +72,21 @@ if __name__ == "__main__":
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle
 
-    from tank_autonomy.decide.planning.common.config import MAPS_DIR
-    from tank_autonomy.decide.planning.common.map_loader import load_map
-    from tank_autonomy.decide.planning.common.grid_map import build_grid
-    from tank_autonomy.decide.planning.common.astar import astar
-    from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
-    from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+    from experiments.planning.m2.run_checkpoint import drive_until_danger
     from tank_autonomy.decide.planning.common import viz
+    from tank_autonomy.decide.planning.common.astar import astar
+    from tank_autonomy.decide.planning.common.config import MAPS_DIR
+    from tank_autonomy.decide.planning.common.grid_map import build_grid
+    from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+    from tank_autonomy.decide.planning.common.map_loader import load_map
+    from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
     from tank_autonomy.decide.planning.m2.checkpoint import (
-        choose_nearest,
         choose_by_straight,
-        oracle,
+        choose_nearest,
         judge,
+        oracle,
         usable_checkpoints,
     )
-    from experiments.planning.m2.run_checkpoint import drive_until_danger
 
     def house(cx, cz, name):
         """집 8 x 7"""

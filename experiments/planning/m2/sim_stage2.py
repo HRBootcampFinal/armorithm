@@ -12,29 +12,28 @@
 # ============================================================
 import csv
 import json
+import logging
 import math
 import time
-import logging
 
 import matplotlib
 
 matplotlib.use("Agg")  # 서버 안에서 그림 저장만 (창 띄우지 않음)
+from flask import Flask, jsonify, request
 from matplotlib.patches import Circle
 
-from flask import Flask, request, jsonify
-
-from tank_autonomy.decide.planning.common.config import MAPS_DIR
-from tank_autonomy.decide.planning.common.map_loader import load_map, Obstacle
-from tank_autonomy.decide.planning.common.grid_map import build_grid
-from tank_autonomy.decide.planning.common.astar import astar
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
-from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
 from tank_autonomy.decide.planning.common import viz
+from tank_autonomy.decide.planning.common.astar import astar
+from tank_autonomy.decide.planning.common.config import MAPS_DIR
+from tank_autonomy.decide.planning.common.grid_map import build_grid
+from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+from tank_autonomy.decide.planning.common.map_loader import Obstacle, load_map
+from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 from tank_autonomy.decide.planning.m2.checkpoint import (
-    choose_nearest,
     choose_by_straight,
-    oracle,
+    choose_nearest,
     judge,
+    oracle,
 )
 
 # ---------------- 시험 설정 ----------------

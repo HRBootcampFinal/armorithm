@@ -1,20 +1,20 @@
 # 셀44-6: M4-5 시험 (진지로 피하는 판단)
-# ruff: noqa: E402
 from tests.planning.need import need_m4
 
 need_m4()  # 맵 데이터나 추가 패키지가 없으면 이 파일은 건너뜀
 
 
-import numpy as np
 from types import SimpleNamespace
+
+import numpy as np
 import pytest
 
+from experiments.planning.truth.enemy_state import from_enemy_state
 from tank_autonomy.decide.planning.m4 import aim
 from tank_autonomy.decide.planning.m4 import drive as d
 from tank_autonomy.decide.planning.m4 import evade as ev
 from tank_autonomy.decide.planning.m4 import perception as pc
 from tank_autonomy.decide.planning.m4 import scenario as sn
-from experiments.planning.truth.enemy_state import from_enemy_state
 
 pytestmark = pytest.mark.filterwarnings("ignore")
 
@@ -35,9 +35,12 @@ def case(E):
     k = int(min(range(len(tl.t)), key=lambda i: abs(tl.t[i] - info["t"])))
     en = info["enemy"]
     obs = pc.Observation(en[0], en[1], d.bearing(S["A5"]["spot"], S["A5"]["goal"]), 0.0)
-    state = dict(
-        pos=tuple(info["us"]), heading=float(tl.heading[k]), speed=15.0, last=("W", 1.0, "", 0.0)
-    )
+    state = {
+        "pos": tuple(info["us"]),
+        "heading": float(tl.heading[k]),
+        "speed": 15.0,
+        "last": ("W", 1.0, "", 0.0),
+    }
     return state, obs
 
 
@@ -167,12 +170,12 @@ def test_fastest_refuge_when_nothing_is_safe():
 def test_shell_speed_is_logged(tmp_path):
     from experiments.planning.m4.enemy_m4 import log_shell
 
-    st = dict(
-        pos=(100.0, 100.0),
-        blue=dict(x=100.0, z=200.0),
-        shots=[dict(t=10.0, blue_pos=[100, 198], yaw=0.0, pitch=0.0)],
-        bullets=[dict(t=10.6, data=dict(hit="x", x=100.0, y=2.0, z=200.0))],
-    )
+    st = {
+        "pos": (100.0, 100.0),
+        "blue": {"x": 100.0, "z": 200.0},
+        "shots": [{"t": 10.0, "blue_pos": [100, 198], "yaw": 0.0, "pitch": 0.0}],
+        "bullets": [{"t": 10.6, "data": {"hit": "x", "x": 100.0, "y": 2.0, "z": 200.0}}],
+    }
     et = SimpleNamespace(st=st, get_terrain=lambda: SimpleNamespace(height=lambda x, z: 0.0))
     assert abs(log_shell(et, "A1", tmp_path / "s.csv") - 200) < 1  # 100 m / (0.6 - 0.1)초
     assert len((tmp_path / "s.csv").read_text(encoding="utf-8-sig").splitlines()) == 2
@@ -217,12 +220,12 @@ def test_real_b5_spot_has_refuge(E):
     o = pc.Observation(28.8, 263.2, 97.3, 3.6, 54.4)
     for dx in (-4, 0, 4):
         out = E.plan(
-            dict(
-                pos=(65.0 + dx * 0.5, 224.7 - dx * 0.87),
-                heading=330.0,
-                speed=15.0,
-                last=("W", 1.0, "", 0.0),
-            ),
+            {
+                "pos": (65.0 + dx * 0.5, 224.7 - dx * 0.87),
+                "heading": 330.0,
+                "speed": 15.0,
+                "last": ("W", 1.0, "", 0.0),
+            },
             o,
         )
         assert out["best"].rank == 0 and out["best"].cp == 2
@@ -237,7 +240,7 @@ def test_enemy_prepares_after_slide_without_print_hook():
         _ready=lambda: "go",
         _reply=lambda c: c,
         SPOT=(0.0, 0.0),
-        st=dict(speed=0.0, phase="이동"),
+        st={"speed": 0.0, "phase": "이동"},
     )
     steady(et)
     assert et._drive((4.0, 0.0)) == "STOP" and et.st["phase"] == "차체"
@@ -252,7 +255,7 @@ def test_explain_names_the_reason_for_each_checkpoint():
         key=lambda q: q.key(),
     )
     text = explain.lines(
-        dict(t=10.0, ms=60, obs=dict(x=1, z=2, yaw=3, pitch=4)), explain.per_cp(rs)
+        {"t": 10.0, "ms": 60, "obs": {"x": 1, "z": 2, "yaw": 3, "pitch": 4}}, explain.per_cp(rs)
     )
     row = {i: next(x for x in text if x.strip().startswith(f"{i}번:")) for i in (1, 2, 3, 4)}
     assert (
@@ -270,7 +273,12 @@ def test_real_b5_turns_short_not_past_enemy(E):
     o = pc.Observation(28.3, 262.6, 95.9, 3.2, 54.4)
     for dh in (-3, 0, 3):
         b = E.plan(
-            dict(pos=(64.93, 225.07), heading=325.96 + dh, speed=19.22, last=("W", 1.0, "A", 0.3)),
+            {
+                "pos": (64.93, 225.07),
+                "heading": 325.96 + dh,
+                "speed": 19.22,
+                "last": ("W", 1.0, "A", 0.3),
+            },
             o,
         )["best"]
         assert b.cp == 2 and b.rank == 0 and b.t_arrive < 18 and b.exposed_s < 6
@@ -321,7 +329,7 @@ def test_bumps_do_not_hide_an_unfavorable_meeting(E):
 
 def test_old_preparation_is_reused(E):
     """계산이 늦어도 한 틱 지난 준비로 바로 진지를 고름 (새로 준비하는 것보다 훨씬 빠름)"""
-    s = dict(pos=(182.0, 99.2), heading=310.0, speed=7.1, last=("W", 0.4, "", 0.0))
+    s = {"pos": (182.0, 99.2), "heading": 310.0, "speed": 7.1, "last": ("W", 0.4, "", 0.0)}
     prep = E.prepare(s)
     now = {k: v for k, v in E.ahead(s, s["last"]).items() if k not in ("pre", "t0")}
     out = E.decide(E.renew(prep, now), pc.Observation(88.6, 144.3, 121.0, -7.7, 228.1))
@@ -382,12 +390,12 @@ def test_scraping_route_is_a_penalty_not_a_ban():
 def test_explain_prints_the_verdict_line():
     from experiments.planning.m4 import explain
 
-    rec = dict(t=10.0, ms=60, obs=dict(x=1, z=2, yaw=3, pitch=4))
+    rec = {"t": 10.0, "ms": 60, "obs": {"x": 1, "z": 2, "yaw": 3, "pitch": 4}}
     text = "\n".join(
         explain.lines(
             rec,
             explain.per_cp([_r(4, 11, near=93)]),
-            dict(t_enemy=1.1, t_best=0.1, t_ours=0.4, unfavorable=True),
+            {"t_enemy": 1.1, "t_best": 0.1, "t_ours": 0.4, "unfavorable": True},
             100.0,
         )
     )

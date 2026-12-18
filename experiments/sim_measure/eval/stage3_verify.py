@@ -5,16 +5,17 @@
 #    쏜 위치 → 우리 전차 위치 선분이 처음 들어가는 장애물과 거리를 계산
 #  - 실제 결과(hit 값, 탄착 사거리)와 나란히 출력
 # ============================================================
-import os
-import sys
 import glob
 import json
+import os
+import sys
+
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 sys.path.append(os.path.join(BASE_DIR, "geometry"))
-from los import segment_box_entry  # 우리가 만든 가시선 함수  # noqa: E402
+from los import segment_box_entry  # 우리가 만든 가시선 함수
 
 PLAYER = {"x": 59.35, "z": 27.23}  # 우리 전차 위치 (2·3단계 고정)
 DAY = "20261210"
@@ -33,7 +34,7 @@ for i, b in enumerate(boxes):
     print(f"   [{i}] x {b['x_min']:.1f}~{b['x_max']:.1f}  z {b['z_min']:.1f}~{b['z_max']:.1f}")
 
 # ---------- 2. 가장 최근 사격 기록 ----------
-shot_path = sorted(glob.glob(os.path.join(LOG_DIR, "stage2_shots_*.csv")))[-1]
+shot_path = max(glob.glob(os.path.join(LOG_DIR, "stage2_shots_*.csv")))
 shots = pd.read_csv(shot_path)
 print(f"\n📂 사격 기록: {os.path.basename(shot_path)}  ({len(shots)}발)\n")
 
@@ -52,7 +53,7 @@ for n, r in shots.iterrows():
     crossed.sort()
     crossed_txt = ", ".join(f"[{i}]: {d:.1f}" for d, i in crossed) or "없음 (보임)"
     print(
-        f" {n + 1:>2}  ({fire['x']:6.1f}, {fire['z']:6.1f})  {str(r['hit']):<12}  {r['range']:7.1f}     | {crossed_txt}"
+        f" {n + 1:>2}  ({fire['x']:6.1f}, {fire['z']:6.1f})  {r['hit']!s:<12}  {r['range']:7.1f}     | {crossed_txt}"
     )
 
 print(

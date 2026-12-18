@@ -12,6 +12,7 @@
 #  - 시야 계산(셀26)은 격자 칸 중심(grid.to_pos)에서 직접 함 -> grid 칸 크기가 바뀌어도 맞음
 #  - 단독 실행(자체 점검): python -m tank_autonomy.decide.planning.m3.risk_map
 # ============================================================
+import itertools
 import math
 import time
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from tank_autonomy.decide.planning.common.config import MAP_SIZE, TANK_SPEED
-from tank_autonomy.decide.planning.m3.los import ENEMY_RANGE, _blocked, _box, _bearing
+from tank_autonomy.decide.planning.m3.los import ENEMY_RANGE, _bearing, _blocked, _box
 
 EXPOSURE_FACTOR = 5.0  # 보이는 칸 이동 비용 배수 (처음 값, 시험하면서 조정)
 
@@ -43,7 +44,7 @@ class ExposureMap:
 
 def _cell_centers(grid):
     """격자 칸 중심 좌표 (grid.to_pos 기준이라 grid_map의 규칙을 그대로 따름)"""
-    n = int(math.ceil(MAP_SIZE / grid.cell))
+    n = math.ceil(MAP_SIZE / grid.cell)
     xs = np.array([grid.to_pos((i, 0))[0] for i in range(n)])
     zs = np.array([grid.to_pos((0, j))[1] for j in range(n)])
     return np.meshgrid(xs, zs, indexing="ij")  # PX[ix, iz], PZ[ix, iz]
@@ -83,7 +84,7 @@ def path_exposure(grid, cells, vis, speed=TANK_SPEED):
     if not cells or len(cells) < 2:
         return 0.0, 0.0, 0.0
     total = exposed = 0.0
-    for a, b in zip(cells[:-1], cells[1:]):
+    for a, b in itertools.pairwise(cells):
         d = math.dist(a, b) * grid.cell
         total += d
         if vis[b]:

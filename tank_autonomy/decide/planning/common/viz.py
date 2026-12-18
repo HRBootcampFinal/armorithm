@@ -6,9 +6,9 @@
 # ============================================================
 import matplotlib
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle, Circle
+from matplotlib.patches import Circle, Rectangle
 
-from tank_autonomy.decide.planning.common.config import FIG_SIZE, FIG_DPI, LOGS_DIR
+from tank_autonomy.decide.planning.common.config import FIG_DPI, FIG_SIZE, LOGS_DIR
 
 
 def _set_korean_font():
@@ -143,10 +143,10 @@ def save(fig, name):
 
 # ---------------- 단독 실행 ----------------
 if __name__ == "__main__":
-    from tank_autonomy.decide.planning.common.map_loader import load_map
-    from tank_autonomy.decide.planning.common.grid_map import build_grid
     from tank_autonomy.decide.planning.common.astar import astar, nearest_goal
-    from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
+    from tank_autonomy.decide.planning.common.grid_map import build_grid
+    from tank_autonomy.decide.planning.common.map_loader import load_map
+    from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 
     m = load_map()
     g = build_grid(m)

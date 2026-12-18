@@ -1,6 +1,5 @@
 """셀43-3: M4 맵 준비 검사. 장애물이 빠짐없이 들어가는지, 벽·집이 가리는지, 길과 진지가 살아 있는지"""
 
-# ruff: noqa: E402
 from tests.planning.need import need_m4
 
 need_m4()  # 맵 데이터나 추가 패키지가 없으면 이 파일은 건너뜀

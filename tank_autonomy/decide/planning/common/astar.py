@@ -15,8 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from tank_autonomy.decide.planning.common.config import STRAIGHT_COST, DIAGONAL_COST
-
+from tank_autonomy.decide.planning.common.config import DIAGONAL_COST, STRAIGHT_COST
 from tank_autonomy.decide.planning.common.grid_map import XZ, Cell, GridMap
 
 # 8방향 이웃: (dx, dz, 이동 거리)
@@ -60,7 +59,7 @@ def octile(a: Cell, b: Cell) -> float:
 def cells_in_radius(grid: GridMap, pos: XZ, radius: float) -> list[Cell]:
     """좌표 pos에서 radius 안에 있는 칸 중 지나갈 수 있는 칸들 (진지 도착 판정용)"""
     cx, cz = grid.to_cell(pos)
-    k = int(math.ceil(radius / grid.cell))
+    k = math.ceil(radius / grid.cell)
     out = []
     for ix in range(cx - k, cx + k + 1):
         for iz in range(cz - k, cz + k + 1):
@@ -111,7 +110,7 @@ def _search(
     expanded = 0
 
     while open_q:
-        f, gc, c = heapq.heappop(open_q)
+        _f, gc, c = heapq.heappop(open_q)
         if gc > g_cost.get(c, math.inf):  # 더 싼 값으로 이미 처리된 칸
             continue
         expanded += 1
@@ -141,7 +140,7 @@ def _search(
             if grid.is_blocked_cell(nc):
                 continue
             # 대각선 이동 시 양옆 칸 중 하나라도 막혀 있으면 금지 (모서리 비집기 방지)
-            if dx != 0 and dz != 0:
+            if dx != 0 and dz != 0:  # noqa: SIM102
                 if grid.is_blocked_cell((c[0] + dx, c[1])) or grid.is_blocked_cell(
                     (c[0], c[1] + dz)
                 ):
@@ -202,8 +201,8 @@ def nearest_goal(
 
 # ---------------- 단독 실행 ----------------
 if __name__ == "__main__":
-    from tank_autonomy.decide.planning.common.map_loader import load_map
     from tank_autonomy.decide.planning.common.grid_map import build_grid
+    from tank_autonomy.decide.planning.common.map_loader import load_map
 
     m = load_map()
     g = build_grid(m)

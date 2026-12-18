@@ -16,7 +16,7 @@ def line_free(grid: GridMap, a: XZ, b: XZ, step_ratio: float = 0.25) -> bool:
     칸 크기의 1/4 간격으로 촘촘히 찍어 보며 검사 (모서리 스치는 것까지 잡기 위해)
     """
     d = math.dist(a, b)
-    n = max(1, int(math.ceil(d / (grid.cell * step_ratio))))
+    n = max(1, math.ceil(d / (grid.cell * step_ratio)))
     for k in range(n + 1):
         t = k / n
         p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
@@ -79,9 +79,9 @@ def turn_stats(pts: list[XZ], min_turn: float = 1.0) -> tuple[int, float]:
 
 # ---------------- 단독 실행 ----------------
 if __name__ == "__main__":
-    from tank_autonomy.decide.planning.common.map_loader import load_map
-    from tank_autonomy.decide.planning.common.grid_map import build_grid
     from tank_autonomy.decide.planning.common.astar import astar
+    from tank_autonomy.decide.planning.common.grid_map import build_grid
+    from tank_autonomy.decide.planning.common.map_loader import load_map
 
     m = load_map()
     g = build_grid(m)

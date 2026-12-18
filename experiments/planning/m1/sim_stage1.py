@@ -8,22 +8,22 @@
 #  - 실행: python -m experiments.planning.m1.sim_stage1
 # ============================================================
 import csv
+import logging
 import math
 import time
-import logging
 
 import matplotlib
 
 matplotlib.use("Agg")  # 서버 안에서 그림 저장만 (창 띄우지 않음)
 
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
-from tank_autonomy.decide.planning.common.map_loader import load_map, Obstacle
-from tank_autonomy.decide.planning.common.grid_map import build_grid
-from tank_autonomy.decide.planning.common.astar import astar
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
-from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
 from tank_autonomy.decide.planning.common import viz
+from tank_autonomy.decide.planning.common.astar import astar
+from tank_autonomy.decide.planning.common.grid_map import build_grid
+from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+from tank_autonomy.decide.planning.common.map_loader import Obstacle, load_map
+from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 
 # ---------------- 시험 설정 ----------------
 STAGE = 1  # 파일 이름에 들어갈 단계 번호
@@ -286,7 +286,7 @@ def set_destination():
     data = request.get_json(silent=True) or {}
     try:
         x, y, z = [float(v) for v in str(data["destination"]).split(",")]
-    except Exception:
+    except Exception:  # noqa: BLE001
         return jsonify({"status": "ERROR", "message": "destination 형식은 'x,y,z'"}), 400
     S.goal = (x, z)
     S.need_plan = True

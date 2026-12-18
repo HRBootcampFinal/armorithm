@@ -53,4 +53,4 @@ def judge(T, us, our_gun, enemy, enemy_gun):
         if math.isinf(te)
         else abs((bearing(enemy, us) - enemy_gun[0] + 180) % 360 - 180) / YAW_RATE
     )
-    return dict(t_enemy=te, t_ours=tu, t_best=best, unfavorable=best < tu + TIE)
+    return {"t_enemy": te, "t_ours": tu, "t_best": best, "unfavorable": best < tu + TIE}

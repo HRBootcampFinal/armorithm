@@ -8,13 +8,15 @@
 #  - 적 차체 방향은 포탑 각도로 추정: 차체 = turret.x - offset
 #  - 명중 판정은 적 탄착의 hit 값 ("blue" = 우리 전차 명중)
 # ============================================================
-import os
 import csv
-import time
+import itertools
 import math
+import os
 import threading
+import time
+
 import requests
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
 # ---------- 실행 모드 ----------
 RUN_MODE = "attack"  # "attack" 또는 "calibrate"
@@ -124,7 +126,7 @@ def elev_for_range(d):
     elif d >= pts[-1][1]:
         (e0, r0), (e1, r1) = pts[-2], pts[-1]
     else:
-        for (e0, r0), (e1, r1) in zip(pts, pts[1:]):
+        for (e0, r0), (e1, r1) in itertools.pairwise(pts):
             if r0 <= d <= r1:
                 break
     elev = e0 + (d - r0) * (e1 - e0) / (r1 - r0)
@@ -145,7 +147,7 @@ def fetch_state():
     """아군 서버에서 최신 상태 가져오기 (실패하면 None)"""
     try:
         return requests.get(PLAYER_STATE_URL, timeout=0.3).json()
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 

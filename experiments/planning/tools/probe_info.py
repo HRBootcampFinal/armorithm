@@ -15,13 +15,13 @@
 # ============================================================
 import csv
 import json
+import logging
 import math
 import time
-import logging
 from collections import Counter
 from datetime import datetime
 
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
 from tank_autonomy.decide.planning.common.config import LOGS_DIR
 
@@ -227,7 +227,7 @@ def info():
         if len(P.info_times) >= 2:
             gap = f"{(P.info_times[-1] - P.info_times[-2]) * 1000:.0f}ms"
         print(
-            f"[{t:5.1f}s {P.phase_name:9s}] 위치({pos[0]:6.1f},{pos[1]:6.1f}) 이동방향 {str(move_dir):>6} | "
+            f"[{t:5.1f}s {P.phase_name:9s}] 위치({pos[0]:6.1f},{pos[1]:6.1f}) 이동방향 {move_dir!s:>6} | "
             f"Body X {g(data, 'playerBodyX')} Y {g(data, 'playerBodyY')} Z {g(data, 'playerBodyZ')} | "
             f"Turret X {g(data, 'playerTurretX')} (get_action {P.last_turret_ga}) | "
             f"속도 {g(data, 'playerSpeed')} | 적 ({ep.get('x')}, {ep.get('z')}) "

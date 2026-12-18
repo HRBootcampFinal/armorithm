@@ -39,10 +39,10 @@ def start_mask():
 
 
 def is_start_ok(x, z):
-    i, j = int(round(x)), int(round(z))
+    i, j = round(x), round(z)
     return 0 <= i < SIZE and 0 <= j < SIZE and bool(start_mask()[j, i])
 
 
 def is_water(x, z):
-    i, j = int(round(x)), int(round(z))
+    i, j = round(x), round(z)
     return 0 <= i < SIZE and 0 <= j < SIZE and bool(water_mask()[j, i])

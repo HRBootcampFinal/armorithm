@@ -6,13 +6,14 @@
 #           적 전차 요청이면 적 서버(5100)로 넘겨서 그 답을 돌려줌
 #  - [추가] 모든 /get_action을 CSV로 기록 + 10초마다 개수 출력
 # ============================================================
-import os
 import csv
-import time
 import math
+import os
 import threading
+import time
+
 import requests
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
 # ---------- 저장 경로 ----------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
@@ -183,7 +184,7 @@ def get_action():
         try:
             reply = requests.post(ENEMY_SERVER_URL, json=data, timeout=0.4).json()
             forwarded = True
-        except Exception:
+        except Exception:  # noqa: BLE001
             reply = STOP_ACTION
     else:
         reply = STOP_ACTION  # 우리 전차는 표적 역할이라 정지

@@ -7,18 +7,21 @@
 #      안 보임 → 사격 중지, 마지막으로 본 위치를 계속 겨눔
 #  - 적은 아군 서버 /state에서 우리 위치를 받지만, "보일 때만" 아는 것으로 처리
 # ============================================================
+import csv
+import math
 import os
 import sys
-import csv
-import time
-import math
 import threading
+import time
+
 import requests
-from flask import Flask, request, jsonify
+from flask import Flask, jsonify, request
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
 sys.path.append(os.path.join(BASE_DIR, "geometry"))
-from los import line_of_sight  # 3-2에서 검증한 가시선 함수  # noqa: E402
+import itertools
+
+from los import line_of_sight  # 3-2에서 검증한 가시선 함수
 
 # ---------- 사거리 표 (2단계 측정값) ----------
 GUN_TABLE_DATA = [(0.00, 42.53), (1.82, 54.83), (3.84, 71.50), (5.83, 90.23), (9.91, 129.09)]
@@ -107,7 +110,7 @@ def elev_for_range(d):
     elif d >= pts[-1][1]:
         (e0, r0), (e1, r1) = pts[-2], pts[-1]
     else:
-        for (e0, r0), (e1, r1) in zip(pts, pts[1:]):
+        for (e0, r0), (e1, r1) in itertools.pairwise(pts):
             if r0 <= d <= r1:
                 break
     return clamp(e0 + (d - r0) * (e1 - e0) / (r1 - r0), GUN_MIN, GUN_MAX)
@@ -126,7 +129,7 @@ def make_cmd(ws=("STOP", 1.0), ad=("", 0.0), qe=("", 0.0), rf=("", 0.0), fire=Fa
 def fetch_state():
     try:
         return requests.get(PLAYER_STATE_URL, timeout=0.3).json()
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 

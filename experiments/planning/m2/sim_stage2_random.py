@@ -30,47 +30,46 @@
 # ============================================================
 import csv
 import json
+import logging
 import math
 import time
-import logging
 from dataclasses import dataclass
 
 import matplotlib
 
 matplotlib.use("Agg")  # 서버 안에서 그림 저장만
+from flask import Flask, jsonify, request
 from matplotlib.patches import Circle
 
-from flask import Flask, request, jsonify
-
-from tank_autonomy.decide.planning.common.config import MAPS_DIR, TANK_SPEED
-from tank_autonomy.decide.planning.common.map_loader import load_map, Obstacle
-from tank_autonomy.decide.planning.common.grid_map import build_grid
-from tank_autonomy.decide.planning.common.astar import astar
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length, line_free
-from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
 from tank_autonomy.decide.planning.common import viz
+from tank_autonomy.decide.planning.common.astar import astar
+from tank_autonomy.decide.planning.common.config import MAPS_DIR, TANK_SPEED
+from tank_autonomy.decide.planning.common.grid_map import build_grid
+from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+from tank_autonomy.decide.planning.common.map_loader import Obstacle, load_map
+from tank_autonomy.decide.planning.common.smoothing import line_free, path_length, smooth_path
 from tank_autonomy.decide.planning.m2.checkpoint import (
-    choose_fastest,
-    choose_by_straight,
-    oracle_eta,
-    judge_eta,
-    usable_checkpoints,
-    outside_zones,
-    corner_limit,
-    need_brake,
-    need_brake_arrive,
-    TURN_RATE,
     ACCEL,
-    ZONE_MARGIN,
-    KEEP_DEG,
-    TICK_SEC,
+    ARRIVE_OVERSHOOT,
     BRAKE_DECEL,
     BRAKE_LATENCY,
-    CURVE_FREE_DEG,
     CORNER_SPEED,
-    ARRIVE_OVERSHOOT,
+    CURVE_FREE_DEG,
+    KEEP_DEG,
+    TICK_SEC,
+    TURN_RATE,
+    ZONE_MARGIN,
+    choose_by_straight,
+    choose_fastest,
+    corner_limit,
+    judge_eta,
+    need_brake,
+    need_brake_arrive,
+    oracle_eta,
+    outside_zones,
+    usable_checkpoints,
 )
-from tank_autonomy.decide.planning.m2.wall_checkpoints import split_walls, checkpoints_from_walls
+from tank_autonomy.decide.planning.m2.wall_checkpoints import checkpoints_from_walls, split_walls
 
 # ---------------- 시험 설정 ----------------
 STAGE = 2
@@ -423,9 +422,11 @@ class State:
         )  # 실제로는 약 2틱 뒤 제동 끝 판정
 
         # [수정 7] 속도 유지 / 제동 후 회전 중 진지마다 맞는 방식으로 도착 시간 계산
-        speed_kw = dict(
-            v0=self.speed_avg, lead=math.dist(pos, start), brake_sec=self.brake_sec
-        )  # [수정 13] 평균 속도
+        speed_kw = {
+            "v0": self.speed_avg,
+            "lead": math.dist(pos, start),
+            "brake_sec": self.brake_sec,
+        }  # [수정 13] 평균 속도
         t0 = time.perf_counter()
         ch = choose_fastest(
             self.grid, start, SIM_CPS, heading, zones=zones, **speed_kw

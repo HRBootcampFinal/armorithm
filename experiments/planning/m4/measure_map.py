@@ -84,7 +84,7 @@ def update_obstacle():
         )
     out = {
         "boxes": [
-            dict(name=o["prefabName"], x_min=b[0], x_max=b[1], z_min=b[2], z_max=b[3])
+            {"name": o["prefabName"], "x_min": b[0], "x_max": b[1], "z_min": b[2], "z_max": b[3]}
             for o, b in zip(objs, matched)
         ]
     }

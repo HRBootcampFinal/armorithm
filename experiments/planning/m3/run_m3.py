@@ -10,6 +10,7 @@
 #  - 실행: python -m experiments.planning.m3.run_m3                (기본: test_map_07_enemy.json)
 #          python -m experiments.planning.m3.run_m3 다른지도.json
 # ============================================================
+import itertools
 import json
 import math
 import sys
@@ -25,7 +26,7 @@ from tank_autonomy.decide.planning.common.config import LOGS_DIR, MAPS_DIR, TANK
 from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
 from tank_autonomy.decide.planning.common.map_loader import load_map
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
+from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 from tank_autonomy.decide.planning.m2.checkpoint import ACCEL, bearing, choose_fastest
 from tank_autonomy.decide.planning.m2.wall_checkpoints import checkpoints_from_walls, split_walls
 from tank_autonomy.decide.planning.m3.los import ENEMY_RANGE, can_see
@@ -59,7 +60,7 @@ def drive_until_enemy(wps, enemy, obstacles, rng, step=1.0):
     속도는 정지에서 가속한 값 (최고속도 제한)
     """
     trail, s = [wps[0]], 0.0
-    for a, b in zip(wps[:-1], wps[1:]):
+    for a, b in itertools.pairwise(wps):
         n = max(1, int(math.dist(a, b) / step))
         hd = bearing(a, b)
         for k in range(1, n + 1):
@@ -102,7 +103,7 @@ def main(path):
         )
 
     # 3) M2 vs M3 (같은 지점, 같은 출발 조건)
-    kw = dict(v0=v, brake_sec=BRAKE_SEC if v > 1 else 0.0)
+    kw = {"v0": v, "brake_sec": BRAKE_SEC if v > 1 else 0.0}
     m2 = choose_fastest(g, p_det, m.checkpoints, hd, **kw)
     m2_hidden = is_hidden(m2.checkpoint, enemy, m.obstacles, rng)
     m2_exp = polyline_exposure(g, em.vis, m2.waypoints) / TANK_SPEED
@@ -112,7 +113,7 @@ def main(path):
     )
 
     ch = choose_safe(g, p_det, m.checkpoints, hd, enemy, m.obstacles, exposure=em, rng=rng, **kw)
-    ok, msg = judge_safe(
+    _ok, msg = judge_safe(
         ch, oracle_safe(g, p_det, m.checkpoints, hd, enemy, m.obstacles, exposure=em, rng=rng, **kw)
     )
     print(

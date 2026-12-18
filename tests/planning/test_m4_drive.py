@@ -1,6 +1,5 @@
 """셀43-6: M4-3 주행 검사. 장애물 79개를 넣고 모의 주행: 두 경로가 안 멈추고, 안 박고, Finish 에 서는지"""
 
-# ruff: noqa: E402
 from tests.planning.need import need_m4
 
 need_m4()  # 맵 데이터나 추가 패키지가 없으면 이 파일은 건너뜀
@@ -23,7 +22,7 @@ def test_reaches_finish_without_stopping(name, heading):
 
 @pytest.mark.parametrize(
     "tank",
-    [dict(accel=2.9, yaw=36.0, decel=1.0), dict(accel=2.1, yaw=44.0, decel=2.0)],
+    [{"accel": 2.9, "yaw": 36.0, "decel": 1.0}, {"accel": 2.1, "yaw": 44.0, "decel": 2.0}],
     ids=["fast-understeer", "slow-oversteer"],
 )
 @pytest.mark.parametrize("name", list(ROUTES))
@@ -49,7 +48,8 @@ def test_map_check_survives_init():
             "/update_obstacle",
             json={
                 "obstacles": [
-                    dict(x_min=o.x_min, x_max=o.x_max, z_min=o.z_min, z_max=o.z_max) for o in bs
+                    {"x_min": o.x_min, "x_max": o.x_max, "z_min": o.z_min, "z_max": o.z_max}
+                    for o in bs
                 ]
             },
         )

@@ -4,9 +4,10 @@
 #  - logs\results\stage2_result_{날짜}.csv (표)와 logs\results\stage2_summary_{날짜}.txt (요약) 저장
 #  - 형식은 1단계 measure_result와 같음: 분류 / 항목 / 값 / 단위 / 비고
 # ============================================================
-import os
 import glob
+import os
 import time
+
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
@@ -114,7 +115,7 @@ if enemy_path and os.path.exists(enemy_path):
         )
     # 도착 → 첫 사격까지 걸린 시간
     aim_rows = en[en["mode"] == "AIM"]
-    fire_rows = en[en["fire"] == True]  # noqa: E712
+    fire_rows = en[en["fire"] == True]
     if len(aim_rows) and len(fire_rows):
         t_aim = fire_rows["sim_time"].iloc[0] - aim_rows["sim_time"].iloc[0]
         add(

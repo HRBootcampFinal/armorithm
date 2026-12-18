@@ -81,7 +81,7 @@ def main():
                 "",
                 (ex + 22 * math.sin(a), ez + 22 * math.cos(a)),
                 (ex, ez),
-                arrowprops=dict(arrowstyle="-|>", color="black", lw=1.8),
+                arrowprops={"arrowstyle": "-|>", "color": "black", "lw": 1.8},
             )
             ax.plot(*sc["spot"], "o", mfc="white", mec=col, ms=9)
             ax.plot(ex, ez, "o", color=col, ms=9)
@@ -93,7 +93,7 @@ def main():
                 textcoords="offset points",
                 color="white",
                 weight="bold",
-                bbox=dict(boxstyle="round,pad=0.2", fc=col, ec="none"),
+                bbox={"boxstyle": "round,pad=0.2", "fc": col, "ec": "none"},
             )
         ax.set(xlim=(0, 300), ylim=(0, 300), aspect="equal", title=title)
     fig.suptitle(

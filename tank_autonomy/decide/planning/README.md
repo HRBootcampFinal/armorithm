@@ -17,8 +17,8 @@ from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.map_loader import load_map
 from tank_autonomy.decide.planning.common.smoothing import smooth_path
 
-m = load_map()                     # 코드에 들어 있는 시험 지도
-grid = build_grid(m)               # 1 m 칸, 장애물 여유 5 m
+m = load_map()  # 코드에 들어 있는 시험 지도
+grid = build_grid(m)  # 1 m 칸, 장애물 여유 5 m
 result = astar(grid, m.start, m.goal, cost_map=None)
 waypoints = smooth_path(grid, result.cells, m.start, m.goal)
 ```

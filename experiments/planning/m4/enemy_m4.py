@@ -202,7 +202,7 @@ def trace(et, name):
                         (st["blue"] or {}).get("visible"),
                     ]
                 )
-        except Exception as ex:  # 기록이 실패해도 교전은 계속
+        except Exception as ex:  # 기록이 실패해도 교전은 계속  # noqa: BLE001
             print(f"[틱 기록 실패] {ex!r}", flush=True)
         return out
 
@@ -250,7 +250,7 @@ def load_enemy(name):
                 f"[포탄 속도] {'못 구함' if v is None else f'약 {v:.0f} m/s'} -> {SHELLS}",
                 flush=True,
             )
-        except Exception as ex:  # 기록이 실패해도 교전은 계속
+        except Exception as ex:  # 기록이 실패해도 교전은 계속  # noqa: BLE001
             print(f"[포탄 속도] 기록 실패: {ex!r}", flush=True)
         return out
 

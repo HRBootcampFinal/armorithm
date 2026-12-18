@@ -6,22 +6,22 @@
 #  - 저장: logs/M2/날짜_2_진지찾기함정테스트_번호.png / .json
 #  - 실행: python -m experiments.planning.m2.run_checkpoint  (다른 지도: python -m experiments.planning.m2.run_checkpoint data\maps\파일.json)
 # ============================================================
-import sys
 import json
 import math
+import sys
 import time
 
-from tank_autonomy.decide.planning.common.config import MAPS_DIR, TANK_SPEED
-from tank_autonomy.decide.planning.common.map_loader import load_map
-from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.astar import astar
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
+from tank_autonomy.decide.planning.common.config import MAPS_DIR, TANK_SPEED
+from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.log_utils import log_base, with_ext
+from tank_autonomy.decide.planning.common.map_loader import load_map
+from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 from tank_autonomy.decide.planning.m2.checkpoint import (
-    choose_nearest,
     choose_by_straight,
-    oracle,
+    choose_nearest,
     judge,
+    oracle,
 )
 
 STAGE = 2
@@ -67,6 +67,7 @@ def main(map_path=None):
     # 그림 도구는 실행할 때만 필요 (자동 테스트는 matplotlib 없이 돌게)
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle
+
     from tank_autonomy.decide.planning.common import viz
 
     m = load_map(map_path or DEFAULT)

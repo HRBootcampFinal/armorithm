@@ -8,10 +8,10 @@ import math
 
 import pytest
 
-from tank_autonomy.decide.planning.common.map_loader import MapData, Obstacle, Checkpoint
-from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.astar import astar, nearest_goal
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length, line_free
+from tank_autonomy.decide.planning.common.grid_map import build_grid
+from tank_autonomy.decide.planning.common.map_loader import Checkpoint, MapData, Obstacle
+from tank_autonomy.decide.planning.common.smoothing import line_free, path_length, smooth_path
 
 
 def make_map(obstacles=(), start=(10, 50), goal=(90, 50), checkpoints=()):

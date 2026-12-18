@@ -20,10 +20,10 @@ from datetime import datetime
 import numpy as np
 from flask import Flask, jsonify, request
 
+from experiments.planning.m4.measure_map import match, parse
 from tank_autonomy.decide.planning.common.terrain import ROOT, get_terrain
 from tank_autonomy.decide.planning.m4 import drive as d
 from tank_autonomy.decide.planning.m4 import obstacles as ob
-from experiments.planning.m4.measure_map import match, parse
 
 PORT = 5000
 RED = (12.0, 12.0)  # 이번 단계는 적이 없음: 경로에서 먼 구석에 세워 둠
@@ -108,20 +108,20 @@ class Run:
         self.done = True
         xy = np.array([[r[2], r[3]] for r in self.rows])
         dev = float(max(np.hypot(ROUTE.pts[:, 0] - x, ROUTE.pts[:, 1] - z).min() for x, z in xy))
-        res = dict(
-            route=NAME,
-            success=ok,
-            reason=why,
-            time_s=self.rows[-1][0],
-            length_m=round(ROUTE.length),
-            stops_midway=self.stops,
-            guard_stops=self.f.guard_stops,
-            collisions=self.collisions,
-            max_deviation_m=round(dev, 1),
-            max_speed=round(
+        res = {
+            "route": NAME,
+            "success": ok,
+            "reason": why,
+            "time_s": self.rows[-1][0],
+            "length_m": round(ROUTE.length),
+            "stops_midway": self.stops,
+            "guard_stops": self.f.guard_stops,
+            "collisions": self.collisions,
+            "max_deviation_m": round(dev, 1),
+            "max_speed": round(
                 max((abs(r[5]) for r in self.rows if abs(r[5]) < d.V_MAX * 1.2), default=0.0), 1
             ),
-        )
+        }
         OUT.mkdir(parents=True, exist_ok=True)
         base = OUT / f"m4_3_{NAME}_{datetime.now():%m%d_%H%M%S}"
         with open(f"{base}.csv", "w", newline="", encoding="utf-8-sig") as fp:
@@ -132,7 +132,7 @@ class Run:
             json.dump(res, fp, ensure_ascii=False, indent=2)
         try:
             plot(xy, res, f"{base}.png")
-        except Exception as ex:
+        except Exception as ex:  # noqa: BLE001
             print(f"  (그림 저장 실패: {ex})")
         print(f"\n===== {'성공' if ok else '실패'}: {why}")
         print(

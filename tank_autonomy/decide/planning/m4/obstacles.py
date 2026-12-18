@@ -23,14 +23,27 @@ MAPS = ROOT / "data" / "maps"
 
 #           (x폭, z폭) 회전 0° 기준 / 시야를 가리나 / 90° 돌리면 폭이 바뀌나
 PREFABS = {
-    "Rock002": dict(size=(5.0, 4.0), cover=True, swap=True, measured=True),
-    "Tree003": dict(
-        size=(1.5, 1.3), cover=True, swap=False, measured=True
-    ),  # 측정값이 이미 90° 기준 (셀36-2)
-    "Tree001": dict(size=(1.0, 1.0), cover=True, swap=False, measured=True),
-    "Wall002x5": dict(size=(20.0, 0.7), cover=True, swap=True, measured=True),  # M2 실측
-    "House001": dict(size=(8.0, 7.0), cover=True, swap=True, measured=False),  # 임시 (M2 '집' 크기)
-    "Rock001": dict(size=(6.0, 6.0), cover=False, swap=True, measured=False),  # 임시 / 키 2 m
+    "Rock002": {"size": (5.0, 4.0), "cover": True, "swap": True, "measured": True},
+    "Tree003": {
+        "size": (1.5, 1.3),
+        "cover": True,
+        "swap": False,
+        "measured": True,
+    },  # 측정값이 이미 90° 기준 (셀36-2)
+    "Tree001": {"size": (1.0, 1.0), "cover": True, "swap": False, "measured": True},
+    "Wall002x5": {"size": (20.0, 0.7), "cover": True, "swap": True, "measured": True},  # M2 실측
+    "House001": {
+        "size": (8.0, 7.0),
+        "cover": True,
+        "swap": True,
+        "measured": False,
+    },  # 임시 (M2 '집' 크기)
+    "Rock001": {
+        "size": (6.0, 6.0),
+        "cover": False,
+        "swap": True,
+        "measured": False,
+    },  # 임시 / 키 2 m
 }
 
 

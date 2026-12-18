@@ -42,7 +42,7 @@ LOG_PATH = LOG_DIR / "19_probe_reverse.csv"
 app = Flask(__name__)
 logging.getLogger("werkzeug").setLevel(logging.ERROR)
 st = {"t0": None, "rows": [], "done": False, "last_phase": None}
-csv_file = open(LOG_PATH, "w", newline="", encoding="utf-8-sig")
+csv_file = open(LOG_PATH, "w", newline="", encoding="utf-8-sig")  # noqa: SIM115
 writer = csv.writer(csv_file)
 writer.writerow(["t", "phase", "x", "z", "info_speed", "body", "calc_speed"])
 

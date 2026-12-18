@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from tank_autonomy.decide.planning.common.config import CELL, INFLATE, EDGE_MARGIN, SHIFT_X, SHIFT_Z
+from tank_autonomy.decide.planning.common.config import CELL, EDGE_MARGIN, INFLATE, SHIFT_X, SHIFT_Z
 from tank_autonomy.decide.planning.common.map_loader import MapData, load_map
 
 Cell = tuple[int, int]  # 칸 번호 (ix, iz)
@@ -25,14 +25,14 @@ class GridMap:
     def __init__(self, map_size: float, cell: float = CELL) -> None:
         self.map_size = float(map_size)
         self.cell = float(cell)
-        self.n = int(math.ceil(self.map_size / self.cell))  # 한 변 칸 수 (300칸)
+        self.n = math.ceil(self.map_size / self.cell)  # 한 변 칸 수 (300칸)
         self.blocked = np.zeros((self.n, self.n), dtype=bool)
 
     # ---------------- 좌표 변환 ----------------
     def to_cell(self, pos: XZ) -> Cell:
         """좌표 (x, z) -> 칸 번호 (ix, iz). 맵 끝(300.0)은 마지막 칸으로 처리"""
-        ix = min(self.n - 1, max(0, int(math.floor(pos[0] / self.cell))))
-        iz = min(self.n - 1, max(0, int(math.floor(pos[1] / self.cell))))
+        ix = min(self.n - 1, max(0, math.floor(pos[0] / self.cell)))
+        iz = min(self.n - 1, max(0, math.floor(pos[1] / self.cell)))
         return ix, iz
 
     def to_pos(self, c: Cell) -> XZ:
@@ -61,7 +61,7 @@ class GridMap:
 
     def block_edges(self, margin: float) -> None:
         """맵 가장자리 margin 폭을 막음 (전차가 맵 끝에 붙어 다니지 않게)"""
-        k = int(math.ceil(margin / self.cell))
+        k = math.ceil(margin / self.cell)
         if k <= 0:
             return
         self.blocked[:k, :] = True

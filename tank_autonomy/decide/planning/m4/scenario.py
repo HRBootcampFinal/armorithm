@@ -87,17 +87,17 @@ def play(sc, tl, S, lag):
                 )
                 keep = keep and S.exposed(tuple(u), n)
             why = S.why_hidden(*prev) if prev else "처음부터 보임"
-            return dict(
-                t=float(tl.t[k]),
-                us=us,
-                enemy=en,
-                dist=math.dist(us, en),
-                off=float(off),
-                keep=keep,
-                why=why,
-                progress=float(tl.s[k] / tl.length),
-                moved=math.dist(en, sc["spot"]),
-            )
+            return {
+                "t": float(tl.t[k]),
+                "us": us,
+                "enemy": en,
+                "dist": math.dist(us, en),
+                "off": float(off),
+                "keep": keep,
+                "why": why,
+                "progress": float(tl.s[k] / tl.length),
+                "moved": math.dist(en, sc["spot"]),
+            }
         if not S.mutual(us, en):
             prev = (us, en)
     return None
@@ -217,7 +217,12 @@ def refuge(sc, tl, S, E):
     v = float(np.hypot(*(tl.xy[k] - tl.xy[max(0, k - 3)])) / (3 * DT))
     body = aim.bearing(sc["spot"], sc["goal"])
     out = E.plan(
-        dict(pos=r["us"], heading=float(tl.heading[k]), speed=v, last=("W", v / d.V_MAX, "", 0.0)),
+        {
+            "pos": r["us"],
+            "heading": float(tl.heading[k]),
+            "speed": v,
+            "last": ("W", v / d.V_MAX, "", 0.0),
+        },
         Observation(*r["enemy"], *sc["gun"], body),
     )
     return out["best"]
@@ -274,12 +279,12 @@ def search(kind, want=6, seed=1, tries=400_000, tl=None, S=None):
         t_trig = tl.t[k] - LAGS[1] - tau
         if t_trig < 0.5:
             continue
-        sc = dict(
-            kind=kind,
-            spot=list(spot),
-            goal=list(goal),
-            trigger_m=round(float(np.interp(t_trig, tl.t, tl.s)), 1),
-        )
+        sc = {
+            "kind": kind,
+            "spot": list(spot),
+            "goal": list(goal),
+            "trigger_m": round(float(np.interp(t_trig, tl.t, tl.s)), 1),
+        }
         ok, info = check(sc, tl, S)
         if ok:
             found.append(

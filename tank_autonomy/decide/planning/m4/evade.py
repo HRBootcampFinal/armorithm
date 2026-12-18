@@ -34,6 +34,7 @@
 #         전차를 점이 아니라 차체 네모(hull_gap)로 검사. 고르는 값 = 도착 + 노출 시간 + 적에게 다가간 만큼 (cost_s)
 #  - 적 모델: 발견 틱에 멈추고 즉시 조준(REACT 0), 명령은 한 틱 뒤에 먹음, 우리를 한 틱 앞서 겨눔 (적 서버와 같은 규칙)
 # ============================================================
+import itertools
 import math
 import time
 from dataclasses import dataclass
@@ -192,32 +193,32 @@ class Result:
         return (self.rank, min(self.tier, 2), self.cost_s, self.risk)
 
     def brief(self):
-        return dict(
-            cp=self.cp,
-            entry=self.entry,
-            exposed_s=round(self.exposed_s, 1),
-            safe=self.safe,
-            tier=self.tier,
-            arrived=self.arrived,
-            t_arrive=None if not self.arrived else round(self.t_arrive, 1),
-            t_fire=None if self.t_fire is None else round(self.t_fire, 1),
-            t_aimed=None if self.t_aimed is None else round(self.t_aimed, 1),
-            t_hidden=None if self.t_hidden is None else round(self.t_hidden, 1),
-            margin=None if self.margin is None else round(self.margin, 1),
-            end_hidden=self.end_hidden,
-            near=None if math.isinf(self.near) else round(self.near),
-            closer=round(self.closer, 1),
-            pass_near=None if math.isinf(self.pass_near) else round(self.pass_near),
-            hull_gap=None if math.isinf(self.hull_gap) else round(self.hull_gap, 1),
-            length=round(self.length),
-            note=self.note,
-            n_safe=f"{self.n_safe}/{self.n_var}",
-            risk=round(self.risk, 2),
-            min_clear=round(self.min_clear, 1),
-            risky=self.risky,
-            guard_stops=self.guard_stops,
-            stops_mid=self.stops_mid,
-        )
+        return {
+            "cp": self.cp,
+            "entry": self.entry,
+            "exposed_s": round(self.exposed_s, 1),
+            "safe": self.safe,
+            "tier": self.tier,
+            "arrived": self.arrived,
+            "t_arrive": None if not self.arrived else round(self.t_arrive, 1),
+            "t_fire": None if self.t_fire is None else round(self.t_fire, 1),
+            "t_aimed": None if self.t_aimed is None else round(self.t_aimed, 1),
+            "t_hidden": None if self.t_hidden is None else round(self.t_hidden, 1),
+            "margin": None if self.margin is None else round(self.margin, 1),
+            "end_hidden": self.end_hidden,
+            "near": None if math.isinf(self.near) else round(self.near),
+            "closer": round(self.closer, 1),
+            "pass_near": None if math.isinf(self.pass_near) else round(self.pass_near),
+            "hull_gap": None if math.isinf(self.hull_gap) else round(self.hull_gap, 1),
+            "length": round(self.length),
+            "note": self.note,
+            "n_safe": f"{self.n_safe}/{self.n_var}",
+            "risk": round(self.risk, 2),
+            "min_clear": round(self.min_clear, 1),
+            "risky": self.risky,
+            "guard_stops": self.guard_stops,
+            "stops_mid": self.stops_mid,
+        }
 
 
 class GridPaths:
@@ -314,7 +315,7 @@ def chaikin(pts, k):
     p = [tuple(q) for q in pts]
     for _ in range(k):
         q = [p[0]]
-        for a, b in zip(p, p[1:]):
+        for a, b in itertools.pairwise(p):
             q += [
                 (0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]),
                 (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]),
@@ -458,7 +459,7 @@ class Evader:
                 w = [a, *self.gw.pull(far), b]
 
                 def size(q):
-                    return sum(math.dist(x, y) for x, y in zip(q, q[1:]))
+                    return sum(math.dist(x, y) for x, y in itertools.pairwise(q))
 
                 if size(w) <= size(out) + LONGER:
                     w = [
@@ -504,7 +505,7 @@ class Evader:
         c = (cp["x"], cp["z"])
         wps = [head[-1]] + ([dict(self.targets(cp))[entry]] if entry else []) + [c]
         raw = list(head)
-        for a, b in zip(wps, wps[1:]):
+        for a, b in itertools.pairwise(wps):
             leg = self.leg(a, b, wide)
             if leg is None:
                 return None
@@ -526,7 +527,7 @@ class Evader:
             wps.append(dict(self.targets(cp))[entry])
         wps.append(c)
         raw = [pos]
-        for a, b in zip(wps, wps[1:]):
+        for a, b in itertools.pairwise(wps):
             leg = self.leg(a, b, wide)
             if leg is None:
                 return None
@@ -561,11 +562,18 @@ class Evader:
         car = d.Physics(*state["pos"], heading=state["heading"])
         car.v = state["speed"]
         sub, pre = d.TICK / d.SUB, []
-        for k in range(int(round(sec / sub))):
+        for k in range(round(sec / sub)):
             car.run(state["last"] if (k + 0.5) * sub < delay else cmd, sub)
             if k % 4 == 3:
                 pre.append(((k + 1) * sub, car.x, car.z))
-        return dict(pos=(car.x, car.z), heading=car.h, speed=car.v, last=cmd, pre=pre, t0=sec)
+        return {
+            "pos": (car.x, car.z),
+            "heading": car.h,
+            "speed": car.v,
+            "last": cmd,
+            "pre": pre,
+            "t0": sec,
+        }
 
     def _shaky(self, route, cp, state):
         """상태를 조금 흔들어 첫 SHAKE_SEC 초를 달려 봄 -> 서거나 부딪힌 경우의 수"""
@@ -699,7 +707,7 @@ class Evader:
             res.exposed_s = max(res.exposed_s, float(vis.sum()) * dt)
             if vis.any():
                 last_vis = float(A[np.nonzero(vis)[0][-1], 0])
-            lead = np.minimum(np.arange(n) + max(1, int(round(E_LEAD / dt))), n - 1)
+            lead = np.minimum(np.arange(n) + max(1, round(E_LEAD / dt)), n - 1)
             goal_p = np.clip(need[lead], PITCH_MIN + slope[lead], PITCH_MAX + slope[lead]).tolist()
             sweep = ((brg[lead] - brg + 180) % 360 - 180).tolist()
             reach = (
@@ -767,7 +775,7 @@ class Evader:
             if original is None
             else self._run(original[0], original[1], state, i0=original[2], to_finish=True)
         )
-        return dict(state=state, items=items, original=org)
+        return {"state": state, "items": items, "original": org}
 
     def renew(self, prep, state):
         """셀44-21: 조금 지난 준비를 지금 자리에서 다시 씀 (길은 그대로, 달려 보기만 새로). 새로 준비하는 것보다 훨씬 빠름"""
@@ -786,7 +794,7 @@ class Evader:
             r.cp, r.entry, r.shaky = r0.cp, r0.entry, r0.shaky
             items.append((r, rt, samples))
         items.sort(key=lambda c: c[0].t_arrive)
-        return dict(state=state, items=items, original=None)
+        return {"state": state, "items": items, "original": None}
 
     def decide(self, prep, obs, drift=ENEMY_DRIFT, e_delay=E_DELAY):
         """
@@ -810,7 +818,13 @@ class Evader:
                 break
         done.sort(key=lambda c: c[0].key())
         best, route = done[0] if done else (None, None)
-        return dict(best=best, route=route, results=[r for r, _ in done], stay=stay, ms=ms())
+        return {
+            "best": best,
+            "route": route,
+            "results": [r for r, _ in done],
+            "stay": stay,
+            "ms": ms(),
+        }
 
     def plan(self, state, obs, current=None, original=None, drift=ENEMY_DRIFT, e_delay=E_DELAY):
         """준비 + 판정을 한 번에. current = (route, cp, 진행 번호): 지금 가고 있는 진지 길. 안전하면 다른 길은 안 봄"""
@@ -821,9 +835,13 @@ class Evader:
             stay = self.rollout(rt, cp, state, obs, i0=i0, drift=drift, e_delay=e_delay)
             stay.cp = cp["id"]
             if stay.tier <= 1:
-                return dict(
-                    best=stay, route=rt, results=[], stay=stay, ms=(time.perf_counter() - t0) * 1000
-                )
+                return {
+                    "best": stay,
+                    "route": rt,
+                    "results": [],
+                    "stay": stay,
+                    "ms": (time.perf_counter() - t0) * 1000,
+                }
         out = self.decide(self.prepare(state, original), obs, drift, e_delay)
         out["stay"] = stay or out["stay"]
         out["ms"] = (time.perf_counter() - t0) * 1000

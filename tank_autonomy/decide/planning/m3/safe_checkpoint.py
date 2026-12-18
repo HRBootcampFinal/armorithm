@@ -21,11 +21,12 @@
 #  - 단독 실행(자체 점검): python -m tank_autonomy.decide.planning.m3.safe_checkpoint
 # ============================================================
 import heapq
+import itertools
 import math
 import time
 from dataclasses import dataclass, field
 
-from tank_autonomy.decide.planning.common.astar import astar, cells_in_radius, NEIGHBORS
+from tank_autonomy.decide.planning.common.astar import NEIGHBORS, astar, cells_in_radius
 from tank_autonomy.decide.planning.common.config import TANK_SPEED
 from tank_autonomy.decide.planning.common.smoothing import path_length
 from tank_autonomy.decide.planning.m2.checkpoint import (
@@ -99,7 +100,7 @@ def hidden_checkpoints(checkpoints, enemy, obstacles, rng=ENEMY_RANGE, spread=HI
 
 # ---------------- 2) 선분 위 노출 / 막힘 ----------------
 def _samples(a, b, step=SAMPLE_STEP):
-    n = max(1, int(math.ceil(math.dist(a, b) / step)))
+    n = max(1, math.ceil(math.dist(a, b) / step))
     return [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)], n
 
 
@@ -141,7 +142,7 @@ def smooth_safe(grid, cells, start, vis, tol=0.5):
     if len(pts) < 3:
         return pts
     cum = [0.0]  # 원래 칸 경로의 누적 노출 거리
-    for a, b in zip(pts[:-1], pts[1:]):
+    for a, b in itertools.pairwise(pts):
         cum.append(cum[-1] + seg_exposure(grid, vis, a, b))
 
     out, i, n = [pts[0]], 0, len(pts)

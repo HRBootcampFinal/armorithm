@@ -233,7 +233,7 @@ def blue_state():
     try:
         with urllib.request.urlopen(BLUE_STATE_URL, timeout=0.2) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 

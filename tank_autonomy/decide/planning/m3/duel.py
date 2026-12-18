@@ -538,7 +538,7 @@ def _seg_hard_free(hard, a, b):
       a가 이미 그 칸 안이면 처음 HARD_EXIT m 동안 빠져나오는 것은 허용, 한 번 나온 뒤 다시 들어가면 막힘
     """
     L = math.dist(a, b)
-    n = max(1, int(math.ceil(L / 0.25)))
+    n = max(1, math.ceil(L / 0.25))
     leaving = bool(_hard_at(hard, a[0], a[1]))
     for k in range(n + 1):
         f = k / n
@@ -629,7 +629,7 @@ class DuelPlanner:
             return self._exit_val
         g = self.grid
         ci, cj = g.to_cell(a)
-        k = int(math.ceil(FREE_R / g.cell))
+        k = math.ceil(FREE_R / g.cell)
         cand = []
         for i in range(ci - k, ci + k + 1):
             for j in range(cj - k, cj + k + 1):

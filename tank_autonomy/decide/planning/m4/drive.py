@@ -24,6 +24,7 @@
 #      4) STOP 은 출발 방향 맞춤, 도착, '이대로면 박는다' 세 경우에만
 # ============================================================
 import copy
+import itertools
 import json
 import math
 from dataclasses import dataclass
@@ -190,7 +191,7 @@ def make_route(name="short", start=None, finish=None, boxes=None):
     grid = build_grid(MapData("m4", 300, start, finish, boxes))
     stops = [start, *ROUTES[name], finish]
     raw = []
-    for a, b in zip(stops, stops[1:]):
+    for a, b in itertools.pairwise(stops):
         r = astar(grid, a, b)
         if not r.found:
             raise ValueError(f"경로 없음: {a} -> {b} ({r.message})")
@@ -373,7 +374,7 @@ class Physics:
     def run(self, cmd, sec, dt=0.05):
         ws, ww, ad, aw = cmd
         steer = aw * {"D": 1, "A": -1}.get(ad, 0)
-        for _ in range(int(round(sec / dt))):
+        for _ in range(round(sec / dt)):
             if ws == "W":
                 top = V_MAX * ww
                 self.v = (
@@ -415,18 +416,18 @@ def simulate(name="short", heading=0.0, limit=240.0, tank=None, route=None, dela
                 moving = True
         t += TICK
     xy = np.array([q[:2] for q in traj])
-    flips = sum(a * b < 0 and min(abs(a), abs(b)) > 0.5 for a, b in zip(steer, steer[1:]))
+    flips = sum(a * b < 0 and min(abs(a), abs(b)) > 0.5 for a, b in itertools.pairwise(steer))
     dev = max(float(np.min(np.hypot(route.pts[:, 0] - x, route.pts[:, 1] - z))) for x, z in xy[::5])
-    return dict(
-        arrived=F.phase == "done",
-        time=round(t, 1),
-        length=round(route.length),
-        min_clear=round(min_clear, 1),
-        stops_mid=stops_mid,
-        guard_stops=F.guard_stops,
-        flips=flips,
-        max_dev=round(dev, 1),
-        v_max=round(max(q[2] for q in traj), 1),
-        traj=xy,
-        route=route,
-    )
+    return {
+        "arrived": F.phase == "done",
+        "time": round(t, 1),
+        "length": round(route.length),
+        "min_clear": round(min_clear, 1),
+        "stops_mid": stops_mid,
+        "guard_stops": F.guard_stops,
+        "flips": flips,
+        "max_dev": round(dev, 1),
+        "v_max": round(max(q[2] for q in traj), 1),
+        "traj": xy,
+        "route": route,
+    }

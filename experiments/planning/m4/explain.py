@@ -160,21 +160,22 @@ def lines(rec, cps, verdict=None, dist=None, left=None, stuck=False):
 
 def recompute(J, track):
     """예전 기록: 발견한 순간의 우리 상태를 주행 기록에서 읽어 네 진지를 다시 계산"""
-    from tank_autonomy.decide.planning.m4 import scenario as sn, sight as si
+    from tank_autonomy.decide.planning.m4 import scenario as sn
+    from tank_autonomy.decide.planning.m4 import sight as si
     from tank_autonomy.decide.planning.m4.perception import Observation
 
     D, o, sc = J["decision"], J["decision"]["obs"], sn.load()[J["scenario"]]
-    rows = list(csv.DictReader(open(track, encoding="utf-8-sig")))
+    rows = list(csv.DictReader(open(track, encoding="utf-8-sig")))  # noqa: SIM115
     k = min(range(len(rows)), key=lambda i: abs(float(rows[i]["t"]) - D["t"]))
     r, p = rows[k], rows[max(0, k - 1)]
     E = ev.Evader(si.Sight())
     E.warm()
-    state = dict(
-        pos=(float(r["x"]), float(r["z"])),
-        heading=float(r["heading"]),
-        speed=float(r["speed"]),
-        last=(p["ws"], float(p["ws_w"]), p["ad"] or "", float(p["ad_w"])),
-    )
+    state = {
+        "pos": (float(r["x"]), float(r["z"])),
+        "heading": float(r["heading"]),
+        "speed": float(r["speed"]),
+        "last": (p["ws"], float(p["ws_w"]), p["ad"] or "", float(p["ad_w"])),
+    }
     return per_cp(
         E.plan(
             state,

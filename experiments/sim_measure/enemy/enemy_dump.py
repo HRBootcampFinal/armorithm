@@ -4,10 +4,11 @@
 #  - 받은 요청 JSON을 통째로 파일에 저장하고, 5번마다 화면에 출력
 #  - 목적: 적이 움직일 때 요청 안의 어떤 값이 바뀌는지 확인
 # ============================================================
-import os
 import json
+import os
 import time
-from flask import Flask, request, jsonify
+
+from flask import Flask, jsonify, request
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # sim_measure 폴더
 LOG_DIR = os.path.join(BASE_DIR, "logs")

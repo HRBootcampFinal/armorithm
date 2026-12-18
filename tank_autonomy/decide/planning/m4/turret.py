@@ -78,7 +78,7 @@ class Barrel:
             go = np.array(go)
             V = go.min(axis=0)
             first = shifts[go.argmin(axis=0)]
-        y = int(round(view / STEP)) % N
+        y = round(view / STEP) % N
         goal = (y + first[y]) * STEP % 360
         near = (want[0] - goal + 180) % 360 - 180
         return want[0] if abs(near) <= STEP / 2 else float(goal)

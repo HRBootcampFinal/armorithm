@@ -20,14 +20,14 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from tank_autonomy.decide.planning.common.config import TANK_SPEED, CP_COST_TOL, MAPS_DIR
 from tank_autonomy.decide.planning.common.astar import (
-    astar,
-    nearest_goal,
-    cells_in_radius,
     NEIGHBORS,
+    astar,
+    cells_in_radius,
+    nearest_goal,
 )
-from tank_autonomy.decide.planning.common.smoothing import smooth_path, path_length
+from tank_autonomy.decide.planning.common.config import CP_COST_TOL, MAPS_DIR, TANK_SPEED
+from tank_autonomy.decide.planning.common.smoothing import path_length, smooth_path
 
 TURN_RATE = 40.0  # 제자리 회전 속도 (°/초, 실측)
 ACCEL = 2.3  # 정지 -> 최고속도 가속도 (unit/초², 실측: 0 -> 19.3 약 8.5초)
@@ -397,7 +397,7 @@ def choose_fastest(
             nc = (c[0] + dx, c[1] + dz)
             if grid.is_blocked_cell(nc):
                 continue
-            if dx != 0 and dz != 0:
+            if dx != 0 and dz != 0:  # noqa: SIM102
                 if grid.is_blocked_cell((c[0] + dx, c[1])) or grid.is_blocked_cell(
                     (c[0], c[1] + dz)
                 ):
@@ -494,8 +494,8 @@ def judge_eta(choice, rows, tol=ETA_TOL):
 
 # ---------------- 단독 실행 ----------------
 if __name__ == "__main__":
-    from tank_autonomy.decide.planning.common.map_loader import load_map
     from tank_autonomy.decide.planning.common.grid_map import build_grid
+    from tank_autonomy.decide.planning.common.map_loader import load_map
 
     m = load_map(MAPS_DIR / "test_map_05_checkpoint.json")
     g = build_grid(m)
@@ -516,7 +516,7 @@ if __name__ == "__main__":
     )
     for hd in (90.0, 270.0):  # 동쪽으로 달리던 중 / 서쪽으로 달리던 중
         for v in (0.0, 19.0):  # 멈춰 있을 때 / 최고속도로 달리던 중
-            kw = dict(zones=m.danger_zones, v0=v, brake_sec=1.1 if v > 0 else 0.0)
+            kw = {"zones": m.danger_zones, "v0": v, "brake_sec": 1.1 if v > 0 else 0.0}
             fc = choose_fastest(g, pos, m.checkpoints, hd, **kw)
             ok, msg = judge_eta(fc, oracle_eta(g, pos, m.checkpoints, hd, **kw))
             print(

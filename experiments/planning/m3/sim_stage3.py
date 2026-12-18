@@ -96,6 +96,7 @@
 #  - 실행: 적 서버 먼저 (화면에 나오는 명령) -> python -m experiments.planning.m3.sim_stage3 P1
 # ============================================================
 import csv
+import itertools
 import json
 import logging
 import math
@@ -287,7 +288,7 @@ def enemy_truth():
     try:
         with urllib.request.urlopen(ENEMY_STATE_URL, timeout=0.3) as r:
             return json.loads(r.read().decode("utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -348,7 +349,7 @@ def _aim_time(yaw_now, pitch_now, frm, to, react=0.0):
     """frm 전차가 to 를 조준 완료하는 시간 (지형: 필요 위아래 각도·경사 한계, 셀38) -> (초, 좌우 오차, 필요 위아래)"""
     T = get_terrain()
     yaw_err = abs(_adiff(_bearing(frm, to), yaw_now))
-    ok, need, (lo, hi) = T.can_aim(frm, to)
+    ok, need, (_lo, _hi) = T.can_aim(frm, to)
     if not ok:
         return float("inf"), yaw_err, need
     dp = need - (pitch_now or 0.0)
@@ -444,7 +445,7 @@ def _follow(pos, final_stop):
 
 def _along(wps, s):
     """경로를 따라 s m 간 자리"""
-    for a, b in zip(wps[:-1], wps[1:]):
+    for a, b in itertools.pairwise(wps):
         L = math.dist(a, b)
         if s <= L:
             f = s / L if L > 0 else 0.0
@@ -462,7 +463,7 @@ def _log_open():
     d = LOGS_DIR / "M3"
     d.mkdir(parents=True, exist_ok=True)
     S["base"] = d / f"18_sim3_{TEST_LABEL}_{datetime.now():%m%d_%H%M%S}"
-    S["log"] = open(str(S["base"]) + ".csv", "w", newline="", encoding="utf-8-sig")
+    S["log"] = open(str(S["base"]) + ".csv", "w", newline="", encoding="utf-8-sig")  # noqa: SIM115
     S["writer"] = csv.writer(S["log"])
     S["writer"].writerow(
         ["t", "x", "z", "heading", "speed", "phase", "cmd", "visible", "e_yaw", "e_pitch", "plan"]
@@ -516,7 +517,7 @@ def _prepare(pos):
     want_err = min(180.0, YAW_RATE * t_e) if t_e != float("inf") else 180.0
     brg = _bearing(det, ep)
     S["turret_goal"] = (brg + want_err) % 360
-    t_u, yu, pu = _aim_time(S["turret_goal"], 0.0, det, ep)
+    t_u, _yu, _pu = _aim_time(S["turret_goal"], 0.0, det, ep)
     S["fit"] = {
         "detect_pred": [round(det[0], 1), round(det[1], 1)],
         "T_enemy_pred": round(t_e, 2),
@@ -585,7 +586,7 @@ def _prepare_moving(pos):
         S["turret_goal"] = 0.0
         return
     t, us, en, ve = det
-    t_e, ye, pe = _aim_time(e.get("turret_yaw") or 0.0, e.get("turret_pitch"), en, us, ENEMY_REACT)
+    t_e, ye, _pe = _aim_time(e.get("turret_yaw") or 0.0, e.get("turret_pitch"), en, us, ENEMY_REACT)
     want_err = min(180.0, YAW_RATE * t_e) if t_e != float("inf") else 180.0
     S["turret_goal"] = (_bearing(us, en) + want_err) % 360
     t_u, _, _ = _aim_time(S["turret_goal"], 0.0, us, en)
@@ -703,7 +704,7 @@ def _decide(pos, t, now):
 def _cp_watch(pos, t):
     """폭 전체가 처음 숨은 시각, 그 뒤 다시 드러났는지 (틱 사이도 0.5 m 간격으로 봄)"""
     prev = S["cp_prev"] or pos
-    n = max(1, int(math.ceil(math.dist(prev, pos) / 0.5)))
+    n = max(1, math.ceil(math.dist(prev, pos) / 0.5))
     for k in range(1, n + 1):
         q = (prev[0] + (pos[0] - prev[0]) * k / n, prev[1] + (pos[1] - prev[1]) * k / n)
         if S["duel"].vf.hidden3(q):
@@ -734,7 +735,7 @@ class _Job:
             return False, None
         try:
             return True, self.f.result()
-        except Exception as ex:  # 계산이 죽어도 주행(숨기)은 계속
+        except Exception as ex:  # 계산이 죽어도 주행(숨기)은 계속  # noqa: BLE001
             print(f"[진지 계산 오류] {type(ex).__name__}: {ex}")
             return True, None
 
@@ -1138,14 +1139,14 @@ def _step(pos, t, now, vis):
                 "heading": round(S["heading"], 1),
             }
             ep = (S["enemy"]["x"], S["enemy"]["z"])
-            t_e, ye, pe = _aim_time(
+            t_e, _ye, _pe = _aim_time(
                 S["enemy"].get("turret_yaw") or 0.0,
                 S["enemy"].get("turret_pitch"),
                 ep,
                 pos,
                 ENEMY_REACT,
             )
-            t_u, yu, pu = _aim_time(S["turret"] or 0.0, S["pitch"], pos, ep)
+            t_u, _yu, _pu = _aim_time(S["turret"] or 0.0, S["pitch"], pos, ep)
             S["predict"] = {
                 "T_enemy": None if t_e == float("inf") else round(t_e, 2),
                 "T_us": None if t_u == float("inf") else round(t_u, 2),

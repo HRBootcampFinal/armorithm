@@ -215,7 +215,7 @@ def run_one(seed):
             out["outcome"] = "invalid"
         else:
             out["outcome"] = r.get("outcome") or "not_hidden"
-    except Exception as ex:
+    except Exception as ex:  # noqa: BLE001
         import traceback
 
         out.update(
@@ -247,6 +247,7 @@ def draw(rows, path, name):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
+
     from tank_autonomy.decide.planning.common.terrain import ROOT
     from tank_autonomy.decide.planning.m3 import duel
     from tank_autonomy.decide.planning.m3.checkpoint_plan import load_checkpoints
@@ -288,7 +289,7 @@ def draw(rows, path, name):
             ha="center",
             va="center",
             fontsize=8,
-            bbox=dict(boxstyle="circle,pad=0.25", fc="white", ec="black"),
+            bbox={"boxstyle": "circle,pad=0.25", "fc": "white", "ec": "black"},
         )
     ax.set_xlim(20, 215)
     ax.set_ylim(0, 295)

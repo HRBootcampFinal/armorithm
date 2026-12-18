@@ -24,10 +24,11 @@
 #  - 실행: python -m tank_autonomy.decide.planning.m3.random_place        (새 번호를 뽑고, 두 서버 명령을 출력)
 #          python -m tank_autonomy.decide.planning.m3.random_place 17     (17번 배치의 명령을 다시 출력)
 # ============================================================
+import itertools
 import math
 import random
 import sys
-from functools import lru_cache
+from functools import cache
 
 from tank_autonomy.decide.planning.common.astar import astar
 from tank_autonomy.decide.planning.common.grid_map import build_grid
@@ -56,9 +57,9 @@ def _bearing(a, b):
 def _walk(wps, step=0.5):
     """경로를 따라 step m 간격의 (간 거리, 자리)"""
     s = 0.0
-    for a, b in zip(wps[:-1], wps[1:]):
+    for a, b in itertools.pairwise(wps):
         L = math.dist(a, b)
-        n = max(1, int(math.ceil(L / step)))
+        n = max(1, math.ceil(L / step))
         for k in range(n):
             f = k / n
             yield s + L * f, (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
@@ -89,7 +90,7 @@ def _detect_point(wps, enemy, boxes):
     return None
 
 
-@lru_cache(maxsize=None)
+@cache
 def make_placement(seed):
     """번호 -> sim_stage3 PLACEMENTS 와 같은 모양의 dict"""
     mp = next(iter((ROOT / "data" / "maps").rglob("near_map.map")))

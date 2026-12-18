@@ -1,6 +1,5 @@
 """셀43-12: M4-4 시야와 시나리오 검사"""
 
-# ruff: noqa: E402
 from tests.planning.need import need_m4
 
 need_m4()  # 맵 데이터나 추가 패키지가 없으면 이 파일은 건너뜀
