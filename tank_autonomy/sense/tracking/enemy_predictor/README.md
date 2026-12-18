@@ -98,3 +98,20 @@ python -m tank_autonomy.sense.tracking.enemy_predictor.calibrate logs/run_...   
 | 10초 | 0.87 → **0.95** (반경 74 → 89 m) | 0.95 → 0.95 |
 
 지금 파일은 가상 주행으로 만든 값. 실제 수집 로그가 쌓이면 그 로그로 다시 만들어야 함.
+
+## 시뮬레이터 Restart 연결 (C1.01 → C1.03)
+`EnemyTracker` 는 시뮬레이터와 직접 연결되지 않으므로, `/init` 을 받는 시뮬레이터 연동(C1.01)이 알려 줘야 판이 바뀐 걸 정확히 앎.
+둘 중 하나를 쓰면 됨 (C1.01 담당과 협의).
+
+```python
+# 방법 1. /init 을 받을 때 직접 호출
+tracker = EnemyTracker()
+def on_init():                      # C1.01 의 /init 처리 함수 안에서
+    tracker.on_sim_restart()        # 판 번호를 정해 두었으면 on_sim_restart(episode_id="ep-0003")
+
+# 방법 2. 관측 메시지에 판 번호를 붙여 넘김 (C1.01 이 /init 마다 번호를 바꿔 프레임에 붙임)
+tracker.observe(t, x, z, heading, episode_id=frame.episode_id)
+```
+- 둘 중 하나라도 쓰기 시작하면, 시각이 되돌아간 관측은 Restart 로 추측하지 않고 **늦게 온 관측으로 버림** (인식 처리가 밀려 순서가 바뀐 관측 때문에 트랙이 지워지지 않음)
+- 방법 2 는 이미 끝난 판 번호의 관측(Restart 직전에 찍혀 늦게 도착한 관측)도 걸러 냄
+- 아무것도 연결하지 않으면 예전처럼 시각으로 추측 (`RESTART_BACK` 1초, `RESTART_T0` 2초)

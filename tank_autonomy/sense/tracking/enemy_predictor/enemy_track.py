@@ -24,8 +24,9 @@ C1.04 'Feature 제공 가능 여부 협의서 v0.2' 에서 인식·추적팀(C1.
 C1.04 설계기준서 반영
   - 관찰자 원칙: 운용 입력은 인식 결과(source="perception"). 시뮬레이터 정답값은 평가용(source="truth")으로만
   - 받은 값 검사: 숫자 아님 / 높이 이상(맵 밖 추락, y≈-2000 사례) / 이동 범위에서 크게 벗어남 / 시간 역전 → 버리고 이유 기록
-  - Restart(시각이 RESTART_BACK 넘게 되돌아가거나, RESTART_T0 미만 시각으로 되돌아감) 또는 new_episode()
-    → 새 에피소드, 이전 정보 버림
+  - Restart → 새 에피소드, 이전 정보 버림. 판단 기준 (위가 우선)
+      1) C1.01 이 /init 을 받아 on_sim_restart() 호출, 또는 관측에 붙은 episode_id 가 바뀜
+      2) 1) 이 한 번도 없을 때만: 시각이 RESTART_BACK 넘게, 또는 RESTART_T0 미만으로 되돌아감
 """
 
 from __future__ import annotations
@@ -45,31 +46,25 @@ MODEL = "particle"  # 2026-12-15 평가 결과로 파티클 필터 채택
 
 PATH_H = 10.0  # E18 예측 지평 H (초). 협의서 TBD-33 → C1.04 와 합의 후 수정
 PATH_STEP = 1.0  # E18 예측 점 간격 (초)
-OBSERVED_WITHIN = (
-    1.5  # 마지막 관측이 이 시간(초) 안이면 state="observed" (협의서 최신성 한계 3 × 0.5 s)
-)
-LOST_AFTER = (
-    30.0  # 이 시간(초) 넘게 안 보이면 state="lost" → 위치·경로 null (기준 미정, C1.04 와 협의)
-)
+# 마지막 관측이 이 시간(초) 안이면 state="observed" (협의서 최신성 한계 3 × 0.5 s)
+OBSERVED_WITHIN = 1.5
+# 이 시간(초) 넘게 안 보이면 state="lost" → 위치·경로 null (기준 미정, C1.04 와 협의)
+LOST_AFTER = 30.0
 PREDICTED_EPS = 0.05  # 마지막 관측 이후 이 시간(초) 넘게 지난 값은 predicted = true
-MIN_SPEED_FOR_HEADING = (
-    0.5  # 추정 속력이 이보다 작으면 진행 방향 = null (정지 중엔 방향이 의미 없음)
-)
+# 추정 속력이 이보다 작으면 진행 방향 = null (정지 중엔 방향이 의미 없음)
+MIN_SPEED_FOR_HEADING = 0.5
 
 AREA_TOL = 15.0  # 이동 범위에서 이만큼(m) 넘게 벗어난 관측은 이상값
 Y_VALID = (3.0, 60.0)  # 적 높이 y 정상 범위 (평지 y ≈ 8.6)
-MIN_CONFIDENCE = (
-    0.2  # 인식 confidence 가 이보다 낮은 관측은 버림 (confidence 를 안 주면 검사 안 함)
-)
+# 인식 confidence 가 이보다 낮은 관측은 버림 (confidence 를 안 주면 검사 안 함)
+MIN_CONFIDENCE = 0.2
 RESTART_BACK = 1.0  # sim_time 이 이만큼(초) 넘게 되돌아가면 Restart 로 보고 새 에피소드
 # (관측 주기 0.5 s 라 1 s 넘게 순서가 뒤바뀌는 일은 없다고 봄)
-RESTART_T0 = (
-    2.0  # 되돌아간 시각이 이 값(초) 미만이면 폭과 상관없이 Restart (판 시작 직후 Restart 대비)
-)
-# 시뮬레이터 Restart 신호(/init)를 받을 수 있으면 new_episode() 를 직접 부르는 게 가장 확실
-CALIB_FILE = (
-    "calibration.json"  # calibrate.py 가 만드는 dt별 반경(공분산) 보정 배율. 없으면 보정 없이
-)
+# 되돌아간 시각이 이 값(초) 미만이면 폭과 상관없이 Restart (판 시작 직후 Restart 대비)
+RESTART_T0 = 2.0
+# 시뮬레이터 Restart 신호(/init)를 받으면 on_sim_restart() 를 부르는 게 가장 확실 (부르면 위 추측 규칙은 꺼짐)
+# calibrate.py 가 만드는 dt별 반경(공분산) 보정 배율. 없으면 보정 없이
+CALIB_FILE = "calibration.json"
 
 
 def _ok(v):
@@ -109,14 +104,33 @@ class EnemyTracker:
         self.episode_n = 0
         self.track_n = 0
         self.rejects = []
+        self.past_episode_ids: set[str] = set()
+        # True 가 되면 (on_sim_restart() 를 한 번이라도 불렀거나 observe 에 episode_id 가 왔으면)
+        # Restart 는 그 신호로만 판단하고, 시각이 되돌아간 관측은 '늦게 온 관측'으로 버림
+        self.explicit_restart = False
+        self.episode_id = None
         self.new_episode()
 
     # ------------------------------------------------------------------ 에피소드·설정
     def new_episode(self, episode_id: str | None = None) -> None:
-        """에피소드 시작 (시뮬레이터 Restart 신호를 받으면 직접 불러도 됨)."""
+        """에피소드 시작. 이전 판의 트랙·필터 상태를 모두 버림."""
+        if self.episode_id is not None:
+            self.past_episode_ids.add(self.episode_id)
         self.episode_n += 1
         self.episode_id = episode_id or f"ep-{self.episode_n:04d}"
         self._new_track()
+
+    def on_sim_restart(self, episode_id: str | None = None) -> None:
+        """시뮬레이터 연동(C1.01)이 /init (프로그램 시작·Restart) 을 받으면 부르는 함수.
+
+        한 번이라도 부르면 그 뒤로는 이 신호(또는 observe 의 episode_id)로만 새 판을 시작하고,
+        시각이 되돌아간 관측은 Restart 로 추측하지 않고 '늦게 온 관측'으로 버림.
+        episode_id 를 주면 그 값을 E18 의 episode_id 로 씀 (C1.01 이 판 번호를 정할 때).
+        """
+        self.explicit_restart = True
+        if episode_id is None and self.n_obs == 0:
+            return  # 아직 관측이 하나도 없는 판 (프로그램 시작 직후 /init) → 번호를 새로 늘리지 않음
+        self.new_episode(episode_id)
 
     def _new_track(self):
         if self.model == "kalman":
@@ -167,6 +181,7 @@ class EnemyTracker:
         speed: float | None = None,
         confidence: float | None = None,
         heading_flip: float | None = None,
+        episode_id: str | None = None,
     ) -> dict:
         """적 관측 1회 (인식 결과). 반환 {"accepted": bool, "reason": str|None}
 
@@ -179,6 +194,8 @@ class EnemyTracker:
         y        (선택) 적 높이. 있으면 이상값 검사
         source   "perception" (운용) / "truth" (평가·개발용 정답값)
         speed    (선택) 적 속력 (m/s). 있으면 파티클 필터가 정지/이동 판단에 씀 → 멈춘 적 예측 오차 크게 줄어듦
+        episode_id (선택) 이 관측이 찍힌 판의 번호 (C1.01 이 /init 마다 새로 정해 관측에 붙일 때).
+                 지금 판과 다르면 새 판 시작, 이미 끝난 판 번호면 '이전 판 관측'으로 버림
         """
         if source == "truth" and not self.allow_truth:
             return self._reject(
@@ -199,12 +216,20 @@ class EnemyTracker:
             conf is not None and conf < MIN_CONFIDENCE
         ):  # 버릴 관측은 트랙·에피소드를 건드리기 전에 거름
             return self._reject(t, f"인식 신뢰도 낮음 confidence={conf:.2f}")
+        if episode_id is not None:
+            self.explicit_restart = True
+            if episode_id in self.past_episode_ids:
+                return self._reject(t, f"이미 끝난 판({episode_id})의 관측")
+            if episode_id != self.episode_id:
+                self.new_episode(episode_id)
         if self.last is not None:
             back = self.last["t"] - t
-            if back > RESTART_BACK or (back > 0 and t < RESTART_T0):
-                self.new_episode()  # 시각이 되돌아감 = 시뮬레이터 Restart
+            if not self.explicit_restart and (back > RESTART_BACK or (back > 0 and t < RESTART_T0)):
+                self.new_episode()  # Restart 신호가 없을 때만: 시각이 되돌아감 = Restart 로 추측
             elif back >= 0:
-                return self._reject(t, "이전 관측보다 늦지 않은 시각 (순서 뒤바뀜·중복)")
+                return self._reject(
+                    t, "이전 관측보다 늦지 않은 시각 (늦게 온 관측·순서 뒤바뀜·중복)"
+                )
             elif t - self.last["t"] > LOST_AFTER:
                 self._new_track()  # 너무 오래 놓쳤다가 다시 보면 새 트랙
         sp = float(sigma_pos) if _ok(sigma_pos) and sigma_pos >= 0 else None
