@@ -38,10 +38,19 @@ def run(run_dir, fit=True, quiet=False):
     def make_for_test(calib, rec_c):
         prm = fit_speed(calib) if fit else {}
         if prm and not quiet:
-            print(f"보정 구간에서 맞춘 속력: v_mean={prm['v_mean']:.1f} m/s, v_sd={prm['v_sd']:.1f}")
+            print(
+                f"보정 구간에서 맞춘 속력: v_mean={prm['v_mean']:.1f} m/s, v_sd={prm['v_sd']:.1f}"
+            )
         return lambda: ParticlePredictor(**prm)
-    return evaluate_model(run_dir, KEY, LABEL, lambda: ParticlePredictor(), make_for_test if fit else None,
-                          quiet=quiet)
+
+    return evaluate_model(
+        run_dir,
+        KEY,
+        LABEL,
+        lambda: ParticlePredictor(),
+        make_for_test if fit else None,
+        quiet=quiet,
+    )
 
 
 if __name__ == "__main__":

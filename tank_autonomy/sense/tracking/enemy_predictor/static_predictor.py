@@ -9,7 +9,7 @@
 
 class StaticPredictor:
     def __init__(self, radius_table=None):
-        self.radius_table = radius_table or {}     # {dt: radius95}
+        self.radius_table = radius_table or {}  # {dt: radius95}
         self.last = None
 
     def reset(self):
@@ -22,5 +22,13 @@ class StaticPredictor:
         if self.last is None:
             return []
         t, x, z = self.last
-        return [{"dt": float(dt), "t": t + float(dt), "x": float(x), "z": float(z),
-                 "radius95": float(self.radius_table.get(float(dt), 0.0))} for dt in horizons]
+        return [
+            {
+                "dt": float(dt),
+                "t": t + float(dt),
+                "x": float(x),
+                "z": float(z),
+                "radius95": float(self.radius_table.get(float(dt), 0.0)),
+            }
+            for dt in horizons
+        ]

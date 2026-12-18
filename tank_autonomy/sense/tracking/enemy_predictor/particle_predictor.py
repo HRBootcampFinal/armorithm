@@ -34,6 +34,8 @@
     samples = (N, 2) 예측 점들 → A* 격자 칸별 위험 확률 P = 칸 안에 든 점 비율
 """
 
+from __future__ import annotations
+
 import math
 
 import numpy as np
@@ -41,26 +43,26 @@ import numpy as np
 from tank_autonomy.sense.tracking.enemy_predictor.area import AREA
 
 DEFAULTS = {
-    "n": 600,            # 파티클 수 (많을수록 정확·느림)
-    "v_mean": 11.5,      # 이동 속력 평균 (m/s). eval_particle.py 가 수집 데이터에서 다시 맞춤
-    "v_sd": 2.0,         # 속력 표준편차
-    "w_sd": 25.0,        # 회전 속도 표준편차 (°/s)
-    "w_tau": 3.0,        # 회전 속도가 바뀌는 시간상수 (초)
-    "p_stop": 0.04,      # 초당 정지 확률
-    "p_go": 0.2,         # 정지 중 초당 출발 확률 (평균). 파티클마다 p_go_min~p_go_max 사이에서 따로 뽑아
-                         # "오래 서 있는 적" 가설도 함께 들고 감 → 멈춘 적이 계속 멈춰 있으면 그 가설이 살아남음
-    "p_go_min": 0.005,   # 가장 오래 서 있는 가설 (평균 200초 정지)
+    "n": 600,  # 파티클 수 (많을수록 정확·느림)
+    "v_mean": 11.5,  # 이동 속력 평균 (m/s). eval_particle.py 가 수집 데이터에서 다시 맞춤
+    "v_sd": 2.0,  # 속력 표준편차
+    "w_sd": 25.0,  # 회전 속도 표준편차 (°/s)
+    "w_tau": 3.0,  # 회전 속도가 바뀌는 시간상수 (초)
+    "p_stop": 0.04,  # 초당 정지 확률
+    "p_go": 0.2,  # 정지 중 초당 출발 확률 (평균). 파티클마다 p_go_min~p_go_max 사이에서 따로 뽑아
+    # "오래 서 있는 적" 가설도 함께 들고 감 → 멈춘 적이 계속 멈춰 있으면 그 가설이 살아남음
+    "p_go_min": 0.005,  # 가장 오래 서 있는 가설 (평균 200초 정지)
     "p_go_max": 0.3,
-    "stop_speed": 1.0,   # 목격 때 enemySpeed 가 이 값(m/s) 미만이면 '정지 중'으로 봄
-    "speed_lik": 0.05,   # 목격 속력과 정지/이동 상태가 안 맞는 파티클의 가중치 배수
-    "sigma_lik": 12.0,   # 목격 위치 가능도 폭 (m). 작으면 가설을 빨리 좁히지만 틀린 가설만 남을 위험
+    "stop_speed": 1.0,  # 목격 때 enemySpeed 가 이 값(m/s) 미만이면 '정지 중'으로 봄
+    "speed_lik": 0.05,  # 목격 속력과 정지/이동 상태가 안 맞는 파티클의 가중치 배수
+    "sigma_lik": 12.0,  # 목격 위치 가능도 폭 (m). 작으면 가설을 빨리 좁히지만 틀린 가설만 남을 위험
     "sigma_head_lik": 40.0,  # 차체 방향 가능도 폭 (도)
     "fresh_ratio": 0.1,  # 목격마다 새로 뽑는 파티클 비율 (행동이 바뀌어도 따라가게)
-    "step": 0.5,         # 시뮬레이션 간격 (초)
+    "step": 0.5,  # 시뮬레이션 간격 (초)
     # --- 인식 오차 (인식팀 결과가 들어올 때). 기본값이면 이전 버전과 똑같이 동작 (정답 입력 가정)
-    "sigma_pos": 0.0,        # 위치 관측 오차 표준편차 (m). 관측마다 update(sigma_pos=...) 로 덮어씀
-    "sigma_heading": 0.0,    # 차체 방향 관측 오차 표준편차 (도)
-    "heading_flip": 0.0,     # 차체 방향이 180° 뒤집혀 들어올 확률 (0~1, 인식팀 '뒤집힌 비율')
+    "sigma_pos": 0.0,  # 위치 관측 오차 표준편차 (m). 관측마다 update(sigma_pos=...) 로 덮어씀
+    "sigma_heading": 0.0,  # 차체 방향 관측 오차 표준편차 (도)
+    "heading_flip": 0.0,  # 차체 방향이 180° 뒤집혀 들어올 확률 (0~1, 인식팀 '뒤집힌 비율')
     "bounds": AREA,
     "seed": 0,
 }
@@ -75,7 +77,7 @@ def _summary(pts):
 
 
 class ParticlePredictor:
-    def __init__(self, **params):
+    def __init__(self, **params: object) -> None:
         self.p = dict(DEFAULTS)
         unknown = set(params) - set(DEFAULTS)
         if unknown:
@@ -83,7 +85,7 @@ class ParticlePredictor:
         self.p.update(params)
         self.reset()
 
-    def reset(self):
+    def reset(self) -> None:
         self.rng = np.random.default_rng(self.p["seed"])
         self.state = None
         self.t = None
@@ -107,7 +109,8 @@ class ParticlePredictor:
         n, r, p = self.p["n"], self.rng, self.p
         px, pz = self._positions(x, z, n, sp)
         return {
-            "x": px, "z": pz,
+            "x": px,
+            "z": pz,
             "h": self._headings(h, n, sh, flip),
             "v": np.clip(r.normal(p["v_mean"], p["v_sd"], n), 0, 25),
             "w": r.normal(0, p["w_sd"], n),
@@ -118,7 +121,7 @@ class ParticlePredictor:
     def _propagate(self, st, dur, rng):
         st = {k: v.copy() for k, v in st.items()}
         p, b, n = self.p, self.p["bounds"], len(st["x"])
-        nsteps = max(1, int(round(dur / p["step"])))
+        nsteps = max(1, round(dur / p["step"]))
         dt = dur / nsteps
         a = math.exp(-dt / p["w_tau"])
         for _ in range(nsteps):
@@ -128,8 +131,15 @@ class ParticlePredictor:
             st["stop"] = (st["stop"] & ~go) | halt
             if b is not None:
                 cx, cz = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
-                near = (st["x"] < b[0] + 8) | (st["x"] > b[1] - 8) | (st["z"] < b[2] + 8) | (st["z"] > b[3] - 8)
-                err = (np.degrees(np.arctan2(cx - st["x"], cz - st["z"])) - st["h"] + 180) % 360 - 180
+                near = (
+                    (st["x"] < b[0] + 8)
+                    | (st["x"] > b[1] - 8)
+                    | (st["z"] < b[2] + 8)
+                    | (st["z"] > b[3] - 8)
+                )
+                err = (
+                    np.degrees(np.arctan2(cx - st["x"], cz - st["z"])) - st["h"] + 180
+                ) % 360 - 180
                 st["w"] = np.where(near & (np.abs(err) > 60), np.sign(err) * 60.0, st["w"])
             v = np.where(st["stop"], 0.0, st["v"])
             st["h"] = st["h"] + st["w"] * dt * (v > 0.3)
@@ -156,44 +166,61 @@ class ParticlePredictor:
             st["v"] = np.where(m, v_obs, st["v"])
         return st
 
-    def update(self, t, x, z, heading=None, speed=None, sigma_pos=None, sigma_heading=None,
-               heading_flip=None, confidence=None):
+    def update(
+        self,
+        t: float,
+        x: float,
+        z: float,
+        heading: float | None = None,
+        speed: float | None = None,
+        sigma_pos: float | None = None,
+        sigma_heading: float | None = None,
+        heading_flip: float | None = None,
+        confidence: float | None = None,
+    ) -> None:
         """목격 1회 반영. speed(enemySpeed, m/s)가 있으면 정지 여부 판단에 씀. 인식 오차 인자는 위 설명 참고."""
         p, n, r = self.p, self.p["n"], self.rng
         sp = float(p["sigma_pos"] if sigma_pos is None else sigma_pos)
         sh = float(p["sigma_heading"] if sigma_heading is None else sigma_heading)
         fl = float(p["heading_flip"] if heading_flip is None else heading_flip)
         conf = 1.0 if confidence is None else min(max(float(confidence), 0.0), 1.0)
-        if self.state is None or t < self.t - 1e-6:      # 첫 목격 / 맵 재시작
-            self.state, self.t = self._apply_speed(self._init_particles(x, z, heading, sp, sh, fl), speed), t
+        if self.state is None or t < self.t - 1e-6:  # 첫 목격 / 맵 재시작
+            self.state, self.t = (
+                self._apply_speed(self._init_particles(x, z, heading, sp, sh, fl), speed),
+                t,
+            )
             return
         st = self._propagate(self.state, t - self.t, r)
-        lik = math.hypot(p["sigma_lik"], sp)             # 인식 위치 오차만큼 가능도 폭을 넓힘
-        logw = -0.5 * ((st["x"] - x) ** 2 + (st["z"] - z) ** 2) / lik ** 2
-        if speed is not None:                       # 목격 속력과 상태가 안 맞으면 감점
+        lik = math.hypot(p["sigma_lik"], sp)  # 인식 위치 오차만큼 가능도 폭을 넓힘
+        logw = -0.5 * ((st["x"] - x) ** 2 + (st["z"] - z) ** 2) / lik**2
+        if speed is not None:  # 목격 속력과 상태가 안 맞으면 감점
             mism = st["stop"] != (speed < p["stop_speed"])
             logw += np.where(mism, math.log(p["speed_lik"]), 0.0)
         if heading is not None:
             hl = math.hypot(p["sigma_head_lik"], sh)
             dh = (st["h"] - heading + 180) % 360 - 180
-            if fl > 0:      # 맞는 방향 (1-fl) / 180° 뒤집힌 방향 fl 의 혼합 가능도
+            if fl > 0:  # 맞는 방향 (1-fl) / 180° 뒤집힌 방향 fl 의 혼합 가능도
                 dh2 = (dh + 360) % 360 - 180
-                lh = np.log((1 - fl) * np.exp(-0.5 * (dh / hl) ** 2) + fl * np.exp(-0.5 * (dh2 / hl) ** 2) + 1e-300)
+                lh = np.log(
+                    (1 - fl) * np.exp(-0.5 * (dh / hl) ** 2)
+                    + fl * np.exp(-0.5 * (dh2 / hl) ** 2)
+                    + 1e-300
+                )
             else:
                 lh = -0.5 * (dh / hl) ** 2
             logw += lh * (~st["stop"])
-        logw *= conf                                     # 신뢰 낮은 관측은 가능도를 약하게
+        logw *= conf  # 신뢰 낮은 관측은 가능도를 약하게
         w = np.exp(logw - logw.max())
         w /= w.sum()
         idx = r.choice(n, n, p=w)
         new = {k: v[idx].copy() for k, v in st.items()}
         # 관측을 따르는 파티클 (confidence 비율). 나머지는 전파된 위치·방향을 유지 → 틀린 관측에 통째로 끌려가지 않음
         follow = np.ones(n, bool) if conf >= 1.0 else r.random(n) < conf
-        ox, oz = self._positions(x, z, n, sp)               # 오차 0 이면 관측값에 고정 (이전과 같음)
+        ox, oz = self._positions(x, z, n, sp)  # 오차 0 이면 관측값에 고정 (이전과 같음)
         new["x"] = np.where(follow, ox, new["x"])
         new["z"] = np.where(follow, oz, new["z"])
         if heading is not None:
-            if fl > 0:      # 살아남은 파티클이 관측과 반대 방향에 가까우면 반대 방향을 유지
+            if fl > 0:  # 살아남은 파티클이 관측과 반대 방향에 가까우면 반대 방향을 유지
                 dh = (new["h"] - heading + 180) % 360 - 180
                 base = np.where(np.abs(dh) > 90, heading + 180.0, heading)
             else:
@@ -205,21 +232,27 @@ class ParticlePredictor:
         new["go"] = np.clip(new["go"] * np.exp(r.normal(0, 0.2, n)), p["p_go_min"], p["p_go_max"])
         fresh = (r.random(n) < p["fresh_ratio"]) & follow
         f = self._init_particles(x, z, heading, sp, sh, fl)
-        for k in new:
-            new[k] = np.where(fresh, f[k], new[k])
+        for k, v in new.items():
+            new[k] = np.where(fresh, f[k], v)
         self.state, self.t = self._apply_speed(new, speed, None if conf >= 1.0 else follow), t
 
-    def predict(self, horizons):
+    def predict(self, horizons: list[float]) -> list[dict]:
         if self.state is None:
             return []
-        rng = np.random.default_rng(12345)      # 예측은 매번 같은 난수 → 결과 재현
+        rng = np.random.default_rng(12345)  # 예측은 매번 같은 난수 → 결과 재현
         res, st, prev = {}, self.state, 0.0
-        for dt in sorted(set(float(d) for d in horizons)):
+        for dt in sorted({float(d) for d in horizons}):
             st = self._propagate(st, dt - prev, rng)
             prev = dt
             pts = np.c_[st["x"], st["z"]]
             x, z, r, cov = _summary(pts)
-            res[dt] = {"dt": dt, "t": self.t + dt, "x": x, "z": z, "radius95": r,
-                       "cov": [[float(cov[0, 0]), float(cov[0, 1])], [float(cov[1, 0]), float(cov[1, 1])]],
-                       "samples": pts}
+            res[dt] = {
+                "dt": dt,
+                "t": self.t + dt,
+                "x": x,
+                "z": z,
+                "radius95": r,
+                "cov": [[float(cov[0, 0]), float(cov[0, 1])], [float(cov[1, 0]), float(cov[1, 1])]],
+                "samples": pts,
+            }
         return [res[float(d)] for d in horizons]

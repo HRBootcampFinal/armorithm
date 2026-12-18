@@ -5,7 +5,12 @@
   아군 출발 (280, 30), 도착 (10, 290) 에서 구역까지 가장 가까운 거리가 정확히 150m 가 되도록 정함
 AREA 는 그 바깥 직사각형 (예측 모델의 범위 자르기용).
 """
+
 AREA_POLY = [(0.0, 0.0), (130.0, 0.0), (130.0, 85.0), (87.0, 85.0), (87.0, 140.0), (0.0, 140.0)]
-AREA = (min(p[0] for p in AREA_POLY), max(p[0] for p in AREA_POLY),
-        min(p[1] for p in AREA_POLY), max(p[1] for p in AREA_POLY))   # (0, 130, 0, 140)
-MAP = (0.0, 300.0, 0.0, 300.0)       # 맵 전체 (단거리 시나리오는 구역 제한 없이 맵 안에서 움직임)
+AREA = (
+    min(p[0] for p in AREA_POLY),
+    max(p[0] for p in AREA_POLY),
+    min(p[1] for p in AREA_POLY),
+    max(p[1] for p in AREA_POLY),
+)  # (0, 130, 0, 140)
+MAP = (0.0, 300.0, 0.0, 300.0)  # 맵 전체 (단거리 시나리오는 구역 제한 없이 맵 안에서 움직임)

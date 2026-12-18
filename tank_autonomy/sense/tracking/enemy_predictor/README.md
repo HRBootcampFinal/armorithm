@@ -34,11 +34,16 @@ python noise_compare.py --synthetic                                   # 가상 �
 
 ## 사용
 ```python
-trk.observe(t, x, z, heading,
-            sigma_pos=4.0,        # 인식 위치 오차 표준편차 (m)
-            heading_sigma=15.0,   # 차체 방향 오차 표준편차 (도)
-            heading_flip=0.05,    # 방향이 180° 뒤집혀 올 확률
-            confidence=0.8)       # 인식 신뢰 점수 0~1 (없으면 생략)
+trk.observe(
+    t,
+    x,
+    z,
+    heading,
+    sigma_pos=4.0,  # 인식 위치 오차 표준편차 (m)
+    heading_sigma=15.0,  # 차체 방향 오차 표준편차 (도)
+    heading_flip=0.05,  # 방향이 180° 뒤집혀 올 확률
+    confidence=0.8,
+)  # 인식 신뢰 점수 0~1 (없으면 생략)
 ```
 안 주는 값은 '오차 없음'으로 처리. 인식팀 정확도 시험 결과(위치 오차, 방향 오차, 뒤집힌 비율)가 나오면 그 값을 넣으면 됨.
 

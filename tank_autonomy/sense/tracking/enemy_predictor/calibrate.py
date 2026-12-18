@@ -82,8 +82,10 @@ def coverage(rec: list[tuple[float, float, float]]) -> dict[float, tuple[float, 
     """dt 별 (95% 적중률, 평균 반경)."""
     a = np.array(rec)
     return {
-        float(dt): (float(np.mean(a[a[:, 0] == dt, 1] <= a[a[:, 0] == dt, 2])),
-                    float(a[a[:, 0] == dt, 2].mean()))
+        float(dt): (
+            float(np.mean(a[a[:, 0] == dt, 1] <= a[a[:, 0] == dt, 2])),
+            float(a[a[:, 0] == dt, 2].mean()),
+        )
         for dt in sorted(set(a[:, 0]))
     }
 
@@ -93,7 +95,9 @@ def main() -> None:
     ap.add_argument("run", nargs="?")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--models", default="particle,kalman")
-    ap.add_argument("--out", default=None, help="저장 경로 (기본: enemy_track.py 옆 calibration.json)")
+    ap.add_argument(
+        "--out", default=None, help="저장 경로 (기본: enemy_track.py 옆 calibration.json)"
+    )
     a = ap.parse_args()
     if a.synthetic:
         from tank_autonomy.sense.tracking.enemy_predictor import synth_enemy

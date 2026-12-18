@@ -25,7 +25,7 @@ import numpy as np
 HORIZONS = [1, 2, 3, 5, 7, 10, 15, 20, 30]
 SHOW = [1, 5, 10]
 INTERVAL = 10.0
-FALL_Y = 3.0          # 적 높이가 이보다 낮으면 맵 밖으로 떨어진 것 (평지 y ≈ 8.6)
+FALL_Y = 3.0  # 적 높이가 이보다 낮으면 맵 밖으로 떨어진 것 (평지 y ≈ 8.6)
 
 
 # ----------------------------------------------------------------------------- 데이터
@@ -36,11 +36,15 @@ def load_truth(run):
     cols = ["sim_time", "enemy_x", "enemy_z", "enemy_heading", "enemy_speed"]
     data, fallen = {}, set()
     for r in rows:
-        try:   # 적이 맵 밖으로 떨어진 뒤(높이 y < FALL_Y)는 그 구간 끝까지 버림
+        try:  # 적이 맵 밖으로 떨어진 뒤(높이 y < FALL_Y)는 그 구간 끝까지 버림
             seg0 = int(float(r.get("segment") or 1))
-            if seg0 in fallen or (r.get("enemy_y") not in (None, "") and float(r["enemy_y"]) < FALL_Y):
+            if seg0 in fallen or (
+                r.get("enemy_y") not in (None, "") and float(r["enemy_y"]) < FALL_Y
+            ):
                 if seg0 not in fallen:
-                    print(f"[주의] 구간 {seg0}: t={r['sim_time']}s 부터 적 높이가 비정상 (y={r['enemy_y']}) → 이후 데이터 제외")
+                    print(
+                        f"[주의] 구간 {seg0}: t={r['sim_time']}s 부터 적 높이가 비정상 (y={r['enemy_y']}) → 이후 데이터 제외"
+                    )
                 fallen.add(seg0)
                 continue
         except ValueError:
@@ -54,12 +58,18 @@ def load_truth(run):
             continue
         data.setdefault(seg, []).append(vals)
     from tank_autonomy.sense.tracking.enemy_predictor.area import AREA
+
     segs = {}
     for s, v in data.items():
         a = np.array(v)
         a = a[np.argsort(a[:, 0])]
         # 시작 직후 적이 범위 밖에서 들어오는 동안은 제외 (처음으로 범위 안에 들어온 시점부터)
-        inside = (a[:, 1] >= AREA[0]) & (a[:, 1] <= AREA[1]) & (a[:, 2] >= AREA[2]) & (a[:, 2] <= AREA[3])
+        inside = (
+            (a[:, 1] >= AREA[0])
+            & (a[:, 1] <= AREA[1])
+            & (a[:, 2] >= AREA[2])
+            & (a[:, 2] <= AREA[3])
+        )
         if inside.any() and not inside[0]:
             k = int(np.argmax(inside))
             print(f"[주의] 구간 {s}: 시작 후 {a[k, 0] - a[0, 0]:.0f}초 동안 적이 범위 밖 → 제외")
@@ -111,15 +121,27 @@ def replay(make_model, segs, interval=INTERVAL, offsets=None, horizons=HORIZONS,
                     tr = truth_at(seg, p["t"])
                     if tr is None:
                         continue
-                    records.append({"segment": sk, "offset": float(off), "obs_t": t, "obs_x": x, "obs_z": z,
-                                    "dt": p["dt"], "pred_x": p["x"], "pred_z": p["z"],
-                                    "true_x": tr[0], "true_z": tr[1],
-                                    "err": math.hypot(p["x"] - tr[0], p["z"] - tr[1]),
-                                    "radius95": p["radius95"],
-                                    "static_err": math.hypot(x - tr[0], z - tr[1])})
+                    records.append(
+                        {
+                            "segment": sk,
+                            "offset": float(off),
+                            "obs_t": t,
+                            "obs_x": x,
+                            "obs_z": z,
+                            "dt": p["dt"],
+                            "pred_x": p["x"],
+                            "pred_z": p["z"],
+                            "true_x": tr[0],
+                            "true_z": tr[1],
+                            "err": math.hypot(p["x"] - tr[0], p["z"] - tr[1]),
+                            "radius95": p["radius95"],
+                            "static_err": math.hypot(x - tr[0], z - tr[1]),
+                        }
+                    )
                 if keep_trace and off == offsets[0]:
-                    traces.setdefault(sk, []).append(((t, x, z), [{k: v for k, v in p.items() if k != "samples"}
-                                                                  for p in preds]))
+                    traces.setdefault(sk, []).append(
+                        ((t, x, z), [{k: v for k, v in p.items() if k != "samples"} for p in preds])
+                    )
                 tq += interval
     return records, 1000 * cpu / max(n_obs, 1), traces
 
@@ -151,22 +173,37 @@ def summarize(model, records, scale, ms):
         e = np.array([r["err"] for r in rr])
         rad = np.array([r["radius95"] for r in rr])
         radc = np.array([apply_scale(r["radius95"], dt, scale) for r in rr])
-        rows.append({"model": model, "dt": dt, "n": len(rr),
-                     "mean_err": e.mean(), "median_err": float(np.median(e)), "p90_err": float(np.percentile(e, 90)),
-                     "coverage95": float(np.mean(e <= rad)), "mean_radius95": rad.mean(),
-                     "cal_coverage95": float(np.mean(e <= radc)), "cal_radius95": radc.mean(),
-                     "static_mean_err": float(np.mean([r["static_err"] for r in rr])), "ms_per_obs": ms})
+        rows.append(
+            {
+                "model": model,
+                "dt": dt,
+                "n": len(rr),
+                "mean_err": e.mean(),
+                "median_err": float(np.median(e)),
+                "p90_err": float(np.percentile(e, 90)),
+                "coverage95": float(np.mean(e <= rad)),
+                "mean_radius95": rad.mean(),
+                "cal_coverage95": float(np.mean(e <= radc)),
+                "cal_radius95": radc.mean(),
+                "static_mean_err": float(np.mean([r["static_err"] for r in rr])),
+                "ms_per_obs": ms,
+            }
+        )
     return rows
 
 
 def print_table(rows, show=None):
     print(f"\n== {rows[0]['model']} (목격 1회당 {rows[0]['ms_per_obs']:.1f} ms) ==")
-    print(f"{'dt':>4} {'표본':>5} {'평균오차':>7} {'중앙':>6} {'90%':>6} {'95%적중':>7} {'평균반경':>7} | {'보정적중':>7} {'보정반경':>7}")
+    print(
+        f"{'dt':>4} {'표본':>5} {'평균오차':>7} {'중앙':>6} {'90%':>6} {'95%적중':>7} {'평균반경':>7} | {'보정적중':>7} {'보정반경':>7}"
+    )
     for r in rows:
         if show and r["dt"] not in show:
             continue
-        print(f"{r['dt']:4.0f} {r['n']:5d} {r['mean_err']:7.1f} {r['median_err']:6.1f} {r['p90_err']:6.1f}"
-              f" {r['coverage95']:7.2f} {r['mean_radius95']:7.1f} | {r['cal_coverage95']:7.2f} {r['cal_radius95']:7.1f}")
+        print(
+            f"{r['dt']:4.0f} {r['n']:5d} {r['mean_err']:7.1f} {r['median_err']:6.1f} {r['p90_err']:6.1f}"
+            f" {r['coverage95']:7.2f} {r['mean_radius95']:7.1f} | {r['cal_coverage95']:7.2f} {r['cal_radius95']:7.1f}"
+        )
 
 
 def write_csv(path, rows):
@@ -188,7 +225,7 @@ def evaluate_model(run, key, label, make_for_calib, make_for_test=None, quiet=Fa
     calib, test = split_calib_test(segs)
     rec_c, _, _ = replay(make_for_calib, calib, offsets=[0.0, 5.0])
     make = make_for_test(calib, rec_c) if make_for_test else make_for_calib
-    if make_for_test:   # 모델이 보정 데이터를 써서 바뀌었으면 보정 결과도 다시
+    if make_for_test:  # 모델이 보정 데이터를 써서 바뀌었으면 보정 결과도 다시
         rec_c, _, _ = replay(make, calib, offsets=[0.0, 5.0])
     scale = fit_radius_scale(rec_c)
     rec, ms, traces = replay(make, test, keep_trace=True)
@@ -200,5 +237,12 @@ def evaluate_model(run, key, label, make_for_calib, make_for_test=None, quiet=Fa
         print(f"평가 구간 {len(test)}개, 총 {n_min:.1f}분 (보정용 앞 1/3 제외)")
         print_table(rows, SHOW)
         print(f"저장: {os.path.join(run, f'eval_{key}_summary.csv')}")
-    return {"key": key, "label": label, "rows": rows, "records": rec, "traces": traces, "scale": scale,
-            "test": test}
+    return {
+        "key": key,
+        "label": label,
+        "rows": rows,
+        "records": rec,
+        "traces": traces,
+        "scale": scale,
+        "test": test,
+    }
