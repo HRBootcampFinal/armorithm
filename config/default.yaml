@@ -18,3 +18,9 @@ threat:
 
 fire_approval:
   valid_s: null                     # 승인 유효 시간. 팀 결정 필요 (TBD)
+
+maneuver:
+  rear_exposure_enabled: true       # 후면 비노출 기동(MAN-002) 켜기·끄기. 비교 시험용
+  front_half_angle_deg: 46          # 전면 범위(정면 ± 이 각). 실측 경계 45.6~47.8°
+  rear_half_angle_deg: 41           # 후면 범위(정후방 ± 이 각, TBD-06). 실측 경계 137.7~139.9°
+  reverse_hysteresis_deg: 5         # 후진 중 전진으로 돌아갈 때 더 벗어나야 하는 각
