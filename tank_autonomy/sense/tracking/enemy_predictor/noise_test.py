@@ -40,10 +40,14 @@ def run_case(segs, prm, sp, sh, fl, aware, offsets, seed=7):
                 t = float(ts[i])
                 x = float(seg["enemy_x"][i]) + (rng.normal(0, sp) if sp else 0.0)
                 z = float(seg["enemy_z"][i]) + (rng.normal(0, sp) if sp else 0.0)
-                h = float(seg["enemy_heading"][i]) + (rng.normal(0, sh) if sh else 0.0)
-                if fl and rng.random() < fl:
-                    h += 180.0
-                h %= 360.0
+                h = float(seg["enemy_heading"][i])
+                if math.isnan(h):           # 실제 로그에는 방향이 빈 행이 있음 → 방향 없이 위치만으로 갱신
+                    h = None
+                else:
+                    h += rng.normal(0, sh) if sh else 0.0
+                    if fl and rng.random() < fl:
+                        h += 180.0
+                    h %= 360.0
                 if aware:
                     m.update(t, x, z, h, sigma_pos=sp, sigma_heading=sh, heading_flip=fl)
                 else:
