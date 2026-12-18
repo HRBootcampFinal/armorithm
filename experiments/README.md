@@ -1,0 +1,45 @@
+# 실험 코드 (운용 코드 아님)
+
+시뮬레이터 실측과 단계별 시험에 쓴 코드다. **`tank_autonomy`의 운용 코드에서 import하지 않는다** (파일을 직접 실행하는 점검용 블록은 예외).
+시험용이라 적의 실제 위치를 읽고 시뮬레이터에 직접 명령(사격 포함)을 보낸다. 운용 코드에서는 허용되지 않는 방식이다.
+
+| 폴더 | 내용 |
+| --- | --- |
+| `sim_measure/` | 속도·포탑·사격 실측, 적 전차 서버 2~4단계 |
+| `planning/m1` ~ `planning/m4` | 경로·은폐 단계별 가상 주행(`run_*`, `fast_*`)과 시뮬레이터 서버(`sim_*`) |
+| `planning/tools/` | 조준·사격하는 적 전차 서버, 실측용 서버 |
+| `planning/truth/` | 적 실제값을 읽는 코드 (시험·평가 전용) |
+
+## 준비
+
+모든 명령은 저장소 루트에서 실행한다. 추가 패키지는 `pyproject.toml`을 바꾸지 않고 실행할 때만 붙인다.
+
+```powershell
+uv sync --extra tank --extra dev
+function exp { uv run --with scipy==1.18.0 --with flask==3.1.3 --with matplotlib==3.11.0 --with requests==2.34.2 --with pandas==3.0.3 python @args }
+```
+
+## 시뮬레이터 없이
+
+```powershell
+exp -m experiments.planning.m1.run_stage1        # A* 경로 (맵 데이터 불필요)
+exp -m experiments.planning.m2.run_checkpoint    # 진지 선택 (맵 데이터 불필요)
+exp -m experiments.planning.m3.run_m3            # 적 시야를 고려한 진지 (맵 데이터 불필요)
+exp -m experiments.planning.m4.fast_m4_5         # M4 전체 시나리오 (맵 데이터 필요)
+```
+
+## 시뮬레이터로
+
+우리 서버는 포트 5000, 적 서버는 포트 5100이다. 적 서버를 먼저 켠다.
+
+| 시험 | 우리 서버 | 적 서버 |
+| --- | --- | --- |
+| M1 | `exp -m experiments.planning.m1.sim_stage1` | 없음 |
+| M2 | `exp -m experiments.planning.m2.sim_stage2_random` | 없음 |
+| M3 | `exp -m experiments.planning.m3.sim_stage3 P1` | 우리 서버 화면에 나오는 명령 |
+| M4 | `exp -m experiments.planning.m4.sim_stage6 A2` | `exp -m experiments.planning.m4.enemy_m4 A2` |
+| 실측 | `exp experiments/sim_measure/eval/measure.py` | `exp experiments/sim_measure/enemy/enemy_stop.py` |
+
+- M3·M4는 맵 데이터가 필요하다. 목록은 [planning README](../tank_autonomy/decide/planning/README.md)에 있다.
+- M4에서 적이 실제로 쏘게 하려면 적 서버 창에서 먼저 `$env:M4_FIRE=1`을 실행한다.
+- 기록은 `logs/`에 저장된다 (git 제외).
