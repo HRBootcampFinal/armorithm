@@ -19,7 +19,10 @@
   - sigma_heading (°) : 방향 가능도 폭을 √(sigma_head_lik² + sigma_heading²) 로 넓히고, 방향 재설정 때 그만큼 흩뿌림
   - heading_flip      : 방향이 180° 뒤집혀 올 확률. 가능도를 '맞는 방향/뒤집힌 방향' 혼합으로 계산하고,
                         재설정 때 그 비율만큼 파티클을 반대 방향으로 둠
-  - confidence (0~1)  : 이번 관측의 반영 세기. 로그 가능도에 confidence 를 곱해 약하게 함 (1 = 그대로).
+  - confidence (0~1)  : 이번 관측의 반영 세기 (1 = 그대로). 두 군데에 씀
+                        ① 로그 가능도에 confidence 를 곱해 가중치를 약하게 함
+                        ② 리샘플링 뒤 위치·방향을 관측값으로 다시 놓는 파티클은 confidence 비율만큼만.
+                           나머지 (1 - confidence) 는 전파된 위치·방향을 그대로 유지 (관측이 틀렸을 가능성)
                         너무 낮은 관측을 버리는 건 enemy_track.py (MIN_CONFIDENCE)
   - heading=None      : 방향 정보 없이 위치만으로 갱신 (첫 관측이면 방향을 무작위로 둠)
 
@@ -138,16 +141,19 @@ class ParticlePredictor:
                 st["z"] = np.clip(st["z"], b[2], b[3])
         return st
 
-    def _apply_speed(self, st, speed):
-        """목격 속력으로 지금 정지 중인지 맞춤: 정지면 stop=True, 움직이면 stop=False 이고 속력 가설을 목격값 쪽으로."""
+    def _apply_speed(self, st, speed, mask=None):
+        """목격 속력으로 지금 정지 중인지 맞춤: 정지면 stop=True, 움직이면 stop=False 이고 속력 가설을 목격값 쪽으로.
+        mask 가 있으면 그 파티클만 바꿈 (confidence 가 낮아 관측을 따르지 않는 파티클은 그대로)."""
         if speed is None:
             return st
         n, r = len(st["x"]), self.rng
+        m = np.ones(n, bool) if mask is None else mask
         if speed < self.p["stop_speed"]:
-            st["stop"] = np.ones(n, bool)
+            st["stop"] = np.where(m, True, st["stop"])
         else:
-            st["stop"] = np.zeros(n, bool)
-            st["v"] = np.clip(0.5 * st["v"] + 0.5 * speed + r.normal(0, 0.5, n), 0, 25)
+            st["stop"] = np.where(m, False, st["stop"])
+            v_obs = np.clip(0.5 * st["v"] + 0.5 * speed + r.normal(0, 0.5, n), 0, 25)
+            st["v"] = np.where(m, v_obs, st["v"])
         return st
 
     def update(self, t, x, z, heading=None, speed=None, sigma_pos=None, sigma_heading=None,
@@ -181,22 +187,27 @@ class ParticlePredictor:
         w /= w.sum()
         idx = r.choice(n, n, p=w)
         new = {k: v[idx].copy() for k, v in st.items()}
-        new["x"], new["z"] = self._positions(x, z, n, sp)   # 오차 0 이면 관측값에 고정 (이전과 같음)
+        # 관측을 따르는 파티클 (confidence 비율). 나머지는 전파된 위치·방향을 유지 → 틀린 관측에 통째로 끌려가지 않음
+        follow = np.ones(n, bool) if conf >= 1.0 else r.random(n) < conf
+        ox, oz = self._positions(x, z, n, sp)               # 오차 0 이면 관측값에 고정 (이전과 같음)
+        new["x"] = np.where(follow, ox, new["x"])
+        new["z"] = np.where(follow, oz, new["z"])
         if heading is not None:
             if fl > 0:      # 살아남은 파티클이 관측과 반대 방향에 가까우면 반대 방향을 유지
                 dh = (new["h"] - heading + 180) % 360 - 180
                 base = np.where(np.abs(dh) > 90, heading + 180.0, heading)
-                new["h"] = base + r.normal(0, math.hypot(5.0, sh), n)
             else:
-                new["h"] = np.full(n, heading) + r.normal(0, math.hypot(5.0, sh), n)
+                base = np.full(n, float(heading))
+            oh = base + r.normal(0, math.hypot(5.0, sh), n)
+            new["h"] = np.where(follow, oh, new["h"])
         new["v"] = np.clip(new["v"] + r.normal(0, 0.7, n), 0, 25)
         new["w"] = new["w"] + r.normal(0, 5, n)
         new["go"] = np.clip(new["go"] * np.exp(r.normal(0, 0.2, n)), p["p_go_min"], p["p_go_max"])
-        fresh = r.random(n) < p["fresh_ratio"]
+        fresh = (r.random(n) < p["fresh_ratio"]) & follow
         f = self._init_particles(x, z, heading, sp, sh, fl)
         for k in new:
             new[k] = np.where(fresh, f[k], new[k])
-        self.state, self.t = self._apply_speed(new, speed), t
+        self.state, self.t = self._apply_speed(new, speed, None if conf >= 1.0 else follow), t
 
     def predict(self, horizons):
         if self.state is None:
