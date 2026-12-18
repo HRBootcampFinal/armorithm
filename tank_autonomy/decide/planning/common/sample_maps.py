@@ -1,0 +1,145 @@
+"""손으로 만든 시험 지도 (M1~M3 가상 주행·자동 테스트용). data/maps 에 같은 이름의 파일이 있으면 그 파일을 쓴다."""
+
+SAMPLE_MAPS: dict[str, dict] = {
+    "test_map_01": {
+        "name": "test_map_01",
+        "description": "M1 테스트용: 남서쪽 출발, 북동쪽 목적지, 중앙에 집 무리, 집 옆에 진지 5개",
+        "map_size": 300,
+        "start": [30, 30],
+        "goal": [270, 270],
+        "obstacles": [
+            {"name": "house_01", "x_min": 70, "x_max": 85, "z_min": 60, "z_max": 80},
+            {"name": "house_02", "x_min": 110, "x_max": 130, "z_min": 100, "z_max": 115},
+            {"name": "house_03", "x_min": 140, "x_max": 155, "z_min": 130, "z_max": 160},
+            {"name": "house_04", "x_min": 160, "x_max": 190, "z_min": 145, "z_max": 160},
+            {"name": "house_05", "x_min": 95, "x_max": 110, "z_min": 170, "z_max": 190},
+            {"name": "house_06", "x_min": 200, "x_max": 215, "z_min": 190, "z_max": 220},
+            {"name": "house_07", "x_min": 225, "x_max": 245, "z_min": 120, "z_max": 135},
+            {"name": "house_08", "x_min": 180, "x_max": 200, "z_min": 240, "z_max": 255},
+        ],
+        "checkpoints": [
+            {"id": "CP1", "x": 60, "z": 95, "radius": 5, "type": "cover", "note": "house_01 북쪽"},
+            {
+                "id": "CP2",
+                "x": 135,
+                "z": 90,
+                "radius": 5,
+                "type": "cover",
+                "note": "house_02 남동쪽",
+            },
+            {
+                "id": "CP3",
+                "x": 130,
+                "z": 150,
+                "radius": 5,
+                "type": "cover",
+                "note": "house_03 서쪽",
+            },
+            {
+                "id": "CP4",
+                "x": 220,
+                "z": 170,
+                "radius": 5,
+                "type": "cover",
+                "note": "house_06 남쪽",
+            },
+            {
+                "id": "CP5",
+                "x": 175,
+                "z": 270,
+                "radius": 5,
+                "type": "cover",
+                "note": "house_08 북쪽",
+            },
+        ],
+    },
+    "test_map_05_checkpoint": {
+        "name": "test_map_05_checkpoint",
+        "description": "M2 함정: 위험 구역 진입 순간 직선으로 가장 가까운 CP_A는 울타리 너머라 실제로는 멂. "
+        "정답은 CP_B",
+        "map_size": 300,
+        "start": [60, 150],
+        "goal": [270, 150],
+        "obstacles": [
+            {"name": "long_wall", "x_min": 80, "x_max": 90, "z_min": 60, "z_max": 240},
+            {"name": "fence", "x_min": 95, "x_max": 150, "z_min": 70, "z_max": 76},
+            {"name": "house_01", "x_min": 30, "x_max": 45, "z_min": 95, "z_max": 110},
+            {"name": "house_02", "x_min": 140, "x_max": 160, "z_min": 120, "z_max": 135},
+            {"name": "house_03", "x_min": 190, "x_max": 205, "z_min": 170, "z_max": 195},
+            {"name": "house_04", "x_min": 210, "x_max": 230, "z_min": 90, "z_max": 105},
+            {"name": "house_05", "x_min": 35, "x_max": 50, "z_min": 215, "z_max": 230},
+        ],
+        "checkpoints": [
+            {
+                "id": "CP_A",
+                "x": 118,
+                "z": 90,
+                "radius": 5,
+                "type": "cover",
+                "note": "울타리 바로 너머 (직선으론 최단, 실제론 멂)",
+            },
+            {
+                "id": "CP_B",
+                "x": 145,
+                "z": 35,
+                "radius": 5,
+                "type": "cover",
+                "note": "울타리 같은 쪽 남동 (정답)",
+            },
+            {"id": "CP_C", "x": 60, "z": 110, "radius": 5, "type": "cover", "note": "긴 벽 서쪽"},
+            {
+                "id": "CP_D",
+                "x": 250,
+                "z": 250,
+                "radius": 5,
+                "type": "cover",
+                "note": "아주 먼 북동쪽",
+            },
+        ],
+        "danger_zones": [
+            {
+                "id": "DZ1",
+                "x": 118,
+                "z": 55,
+                "radius": 12,
+                "note": "벽을 돌아 나오는 길목 (적 시야 대신)",
+            }
+        ],
+    },
+    "test_map_06_random": {
+        "name": "test_map_06_random",
+        "description": "M2 무작위 시험: 출발 오른쪽 아래, 목적지 왼쪽 위, 위험 구역 중앙. 장애물과 진지(Wall "
+        "2x5)는 시뮬레이터에서 받음",
+        "map_size": 300,
+        "start": [270, 30],
+        "goal": [30, 270],
+        "obstacles": [],
+        "checkpoints": [],
+        "danger_zones": [
+            {"id": "DZ1", "x": 150, "z": 150, "radius": 20, "note": "맵 중앙 (적 시야 대신)"}
+        ],
+    },
+    "test_map_07_enemy": {
+        "name": "test_map_07_enemy",
+        "map_size": 300,
+        "description": "M3 시험: 정지한 적 (150,200), 사거리 150. 출발 (270,30) -> 목적지 "
+        "(30,270). 벽 W1~W4 = Wall 2x5 (진지 자동 생성), H = 집, B = 작은 물체",
+        "start": [270, 30],
+        "goal": [30, 270],
+        "enemy": {"x": 150, "z": 200, "range": 150},
+        "obstacles": [
+            {"name": "W1", "x_min": 190, "x_max": 210, "z_min": 89.65, "z_max": 90.35},
+            {"name": "W2", "x_min": 149.65, "x_max": 150.35, "z_min": 130, "z_max": 150},
+            {"name": "W3", "x_min": 90, "x_max": 110, "z_min": 169.65, "z_max": 170.35},
+            {"name": "W4", "x_min": 204.65, "x_max": 205.35, "z_min": 140, "z_max": 160},
+            {"name": "H1", "x_min": 226, "x_max": 234, "z_min": 56.5, "z_max": 63.5},
+            {"name": "H2", "x_min": 166, "x_max": 174, "z_min": 96.5, "z_max": 103.5},
+            {"name": "H3", "x_min": 116, "x_max": 124, "z_min": 226.5, "z_max": 233.5},
+            {"name": "H4", "x_min": 56, "x_max": 64, "z_min": 196.5, "z_max": 203.5},
+            {"name": "B1", "x_min": 127.5, "x_max": 132.5, "z_min": 118, "z_max": 122},
+            {"name": "B2", "x_min": 187.5, "x_max": 192.5, "z_min": 198, "z_max": 202},
+        ],
+        "checkpoints": [],
+        "danger_zones": [],
+    },
+}
