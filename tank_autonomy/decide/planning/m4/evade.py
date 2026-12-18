@@ -43,6 +43,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from tank_autonomy.act.maneuver.rear_exposure import rear_exposed_track_mask
 from tank_autonomy.decide.planning.common.grid_map import build_grid
 from tank_autonomy.decide.planning.common.map_loader import MapData
 from tank_autonomy.decide.planning.common.terrain import (
@@ -61,6 +62,8 @@ from tank_autonomy.decide.planning.m4 import sight as si
 INFLATE = 3.0
 WIDE = 5.0  # 되도록 장애물에서 이만큼 띄운 길 (m): 차체 모서리 3.9 + 따라가는 오차 1
 LONGER = 15.0  # 띄운 길이 이보다 더 돌아가면 INFLATE 길을 씀 (m)
+REAR_HALF_DEG = 41.0  # 후면 범위(정후방 ± 이 각, 실측 경계 137.7~139.9°, SRS-1-MAN-002)
+REAR_W = 0.0  # 후면 노출 1초의 벌점(초). 0 = 기록만 하고 고르기에는 안 씀
 EXPOSE_W, NEAR_W = 1.0, 0.1  # 노출 1초 = 1초 늦는 것, 적에게 10 m 다가감 = 1초 늦는 것
 ENTRY_PAST = 10.0  # 들어가는 점 = 원 긴 반지름 + 이만큼 앞
 ANCHOR = (
@@ -128,6 +131,7 @@ class Result:
     n_safe: int = 0  # 적 위치 후보(ENEMY_DRIFT) 중 안전한 것의 수
     n_var: int = 1
     exposed_s: float = 0.0  # 가는 동안 적에게 보이는 시간 (초, 적 위치 후보 중 최대)
+    rear_exposed_s: float = 0.0  # 그중 차체 후면이 적을 향한 시간 (초, 적 위치 후보 중 최대)
     near: float = math.inf  # 서는 자리 ~ 적 (m, 적 위치 후보 중 최소)
     hull_gap: float = math.inf  # 가는 동안 차체 네모 ~ 장애물 최소 (m, 0 = 닿음)
     closer: float = 0.0  # 가는 동안 발견 때보다 적에게 다가간 거리 (m, FAR 안에서만)
@@ -185,6 +189,7 @@ class Result:
             + (TIGHT_S if self.min_clear < ROOMY else 0.0)
             + (RISKY_S if self.risky else 0.0)
             + EXPOSE_W * self.exposed_s
+            + REAR_W * self.rear_exposed_s
             + NEAR_W * self.closer
         )
 
@@ -197,6 +202,7 @@ class Result:
             "cp": self.cp,
             "entry": self.entry,
             "exposed_s": round(self.exposed_s, 1),
+            "rear_exposed_s": round(self.rear_exposed_s, 1),
             "safe": self.safe,
             "tier": self.tier,
             "arrived": self.arrived,
@@ -653,6 +659,7 @@ class Evader:
         res.closer = 0.0
         way = np.array([q[1:3] for q in samples], float) if samples else None
         res.n_safe, res.n_var, risk, res.exposed_s = 0, len(drift), 0.0, 0.0
+        res.rear_exposed_s = 0.0
         for dr in drift:
             en = (obs.x + ux * dr, obs.z + uz * dr)
             if res.stop:
@@ -705,6 +712,8 @@ class Evader:
             )  # terrain.pitch_limits 와 같은 계산
             vis = self.S.clear_many(P, en)
             res.exposed_s = max(res.exposed_s, float(vis.sum()) * dt)
+            rear = rear_exposed_track_mask(P, en, REAR_HALF_DEG) if n > 1 else np.zeros(n, bool)
+            res.rear_exposed_s = max(res.rear_exposed_s, float((vis & rear).sum()) * dt)
             if vis.any():
                 last_vis = float(A[np.nonzero(vis)[0][-1], 0])
             lead = np.minimum(np.arange(n) + max(1, round(E_LEAD / dt)), n - 1)
