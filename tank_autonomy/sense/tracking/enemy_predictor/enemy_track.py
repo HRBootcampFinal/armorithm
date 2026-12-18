@@ -145,17 +145,17 @@ class EnemyTracker:
         a, tol = self.area, AREA_TOL
         if not (a[0] - tol <= x <= a[1] + tol and a[2] - tol <= z <= a[3] + tol):
             return self._reject(t, f"이동 범위에서 {tol:.0f}m 넘게 벗어남 ({x:.1f}, {z:.1f})")
+        conf = float(confidence) if _ok(confidence) else None
+        if conf is not None and conf < MIN_CONFIDENCE:     # 버릴 관측은 트랙·에피소드를 건드리기 전에 거름
+            return self._reject(t, f"인식 신뢰도 낮음 confidence={conf:.2f}")
         if self.last is not None:
             back = self.last["t"] - t
             if back > RESTART_BACK:
-                self.new_episode()
+                self.new_episode()          # 시각이 되돌아감 = 시뮬레이터 Restart
             elif back >= 0:
                 return self._reject(t, "이전 관측보다 늦지 않은 시각 (순서 뒤바뀜·중복)")
             elif t - self.last["t"] > LOST_AFTER:
                 self._new_track()           # 너무 오래 놓쳤다가 다시 보면 새 트랙
-        conf = float(confidence) if _ok(confidence) else None
-        if conf is not None and conf < MIN_CONFIDENCE:
-            return self._reject(t, f"인식 신뢰도 낮음 confidence={conf:.2f}")
         sp = float(sigma_pos) if _ok(sigma_pos) and sigma_pos >= 0 else None
         sh = float(heading_sigma) if _ok(heading_sigma) and heading_sigma >= 0 else None
         fl = min(max(float(heading_flip), 0.0), 1.0) if _ok(heading_flip) else None
