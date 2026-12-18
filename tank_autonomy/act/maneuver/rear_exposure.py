@@ -7,6 +7,8 @@
 import math
 from collections.abc import Sequence
 
+import numpy as np
+
 XZ = tuple[float, float]
 
 FORWARD_SPEED_MPS = 19.4
@@ -96,6 +98,26 @@ def edge_traversal_time_s(
     )
     speed = REVERSE_SPEED_MPS if reverses else FORWARD_SPEED_MPS
     return math.dist(from_xz, to_xz) / speed
+
+
+def rear_exposed_track_mask(
+    track_xz: Sequence[XZ],
+    enemy_xz: XZ,
+    rear_half_angle_deg: float,
+    min_step_m: float = 0.05,
+) -> np.ndarray:
+    """전진 주행 자취의 각 점에서 후면이 적에게 향하는지. 차체 방향은 다음 점으로 가는 방향.
+
+    마지막 점은 직전 구간의 방향을 쓴다. min_step_m보다 덜 움직인 점은 서 있는 것으로 보고 False다.
+    """
+    p = np.asarray(track_xz, float)
+    step = np.diff(p, axis=0)
+    step = np.vstack([step, step[-1:]])
+    moving = np.hypot(step[:, 0], step[:, 1]) >= min_step_m
+    heading = np.degrees(np.arctan2(step[:, 0], step[:, 1]))
+    to_enemy = np.degrees(np.arctan2(enemy_xz[0] - p[:, 0], enemy_xz[1] - p[:, 1]))
+    offset = np.abs((to_enemy - (heading + 180.0) + 180.0) % 360.0 - 180.0)
+    return moving & (offset <= rear_half_angle_deg)
 
 
 def uncertainty_points(

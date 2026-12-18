@@ -113,3 +113,12 @@ def test_large_sigma_can_turn_side_enemy_into_rear_threat():
     assert not is_rear_exposed(0.0, ORIGIN, [side_enemy], HALF)
     wide = uncertainty_points(side_enemy, ((100.0, 0.0), (0.0, 3600.0)))
     assert is_rear_exposed(0.0, ORIGIN, wide, HALF)
+
+
+def test_track_mask_marks_rear_only_while_moving_away():
+    from tank_autonomy.act.maneuver.rear_exposure import rear_exposed_track_mask
+
+    track = [(0.0, 0.0), (0.0, 2.0), (0.0, 4.0), (0.0, 4.0), (0.0, 2.0)]
+    mask = rear_exposed_track_mask(track, SOUTH, HALF)
+    # 북쪽으로 달리는 동안(적은 남쪽) 후면 노출, 멈춘 칸은 아님, 적 쪽으로 오는 칸은 아님
+    assert mask.tolist() == [True, True, False, False, False]
