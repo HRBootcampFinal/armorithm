@@ -55,7 +55,7 @@ RESTART_BACK = 1.0          # sim_time 이 이만큼(초) 넘게 되돌아가면
                             # (관측 주기 0.5 s 라 1 s 넘게 순서가 뒤바뀌는 일은 없다고 봄)
 RESTART_T0 = 2.0            # 되돌아간 시각이 이 값(초) 미만이면 폭과 상관없이 Restart (판 시작 직후 Restart 대비)
                             # 시뮬레이터 Restart 신호(/init)를 받을 수 있으면 new_episode() 를 직접 부르는 게 가장 확실
-CALIB_FILE = "calibration.json"   # compare_three.py 가 만드는 반경(공분산) 보정 배율. 없으면 보정 없이
+CALIB_FILE = "calibration.json"   # calibrate.py 가 만드는 dt별 반경(공분산) 보정 배율. 없으면 보정 없이
 
 
 def _ok(v):

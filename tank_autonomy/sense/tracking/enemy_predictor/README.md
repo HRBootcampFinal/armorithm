@@ -28,7 +28,7 @@ python noise_compare.py logs/run_YYYYmmdd_HHMMSS                      # 오차 �
 python noise_compare.py logs/run_... --pos 5 --head 15 --flip 0.1      # 인식팀 실제 오차값 하나로
 python noise_compare.py --synthetic                                   # 가상 데이터
 ```
-`common_eval.py`·`compare_three.py` 는 관측에 오차를 넣지 않으므로, 파티클 파일만 바꿔 돌리면 결과가 이전과 똑같이 나옴.
+`common_eval.py` 는 관측에 오차를 넣지 않으므로, 파티클 파일만 바꿔 돌리면 결과가 이전과 똑같이 나옴.
 
 나머지(`kalman_predictor.py` = tank_v4, `common_eval.py`·`eval_particle.py`·`synth_enemy.py`·`test_tracker.py` = tank_v3)는 시험용으로 함께 둠.
 
@@ -70,10 +70,26 @@ trk.observe(t, x, z, heading,
 
 - **핵심**: 기존 모델은 인식 오차가 커질수록 1초 뒤 95% 반경이 9 m 그대로라 적중률이 0.32까지 떨어짐 (반경을 믿을 수 없음). 오차 반영 모델은 반경이 오차만큼 넓어져 0.95~0.96 유지
 - 평균 오차는 거의 같음. 인식 오차 자체를 줄여 주는 기능은 아니고, **불확실성을 정직하게 알려 주는** 기능
-- 10초 뒤 적중률 0.82~0.84는 오차 없음일 때도 같은 수준 (원래부터 있는 경향). `compare_three.py` 의 반경 보정(calibration.json)으로 맞춤
+- 10초 뒤 적중률 0.82~0.84는 오차 없음일 때도 같은 수준 (원래부터 있는 경향). `calibrate.py` 가 만드는 반경 보정(calibration.json)으로 맞춤 (아래 "예측 반경 보정")
 - 가상 데이터 결과임. 실제 수집 로그로는 `python noise_test.py logs/run_...` 로 다시 확인 필요
 - `test_tracker.py` 형식 검사(null 규칙, predicted 표시) 위반 0
 
 ## 남은 일
 - 인식팀 정확도 결과가 나오면 sigma_pos·heading_sigma·heading_flip 값 확정 (거리별로 다르면 관측마다 넘기면 됨)
 - 인식팀 출력 형식이 공분산 [xx, xz, zz] 이면 sigma_pos = √(최대 고유값) 으로 바꿔 넘기기 (지금은 등방 오차만 받음)
+
+## 예측 반경 보정 (calibration.json)
+E18 의 `radius95` 가 dt(1~10초)마다 실제로 95% 를 덮도록 배율을 곱함. `enemy_track.py` 옆에 `calibration.json` 이 있으면 자동 적용, 없으면 보정 없이 동작.
+```
+python -m tank_autonomy.sense.tracking.enemy_predictor.calibrate --synthetic /tmp/synth_calib   # 가상 주행 (지금 올라간 파일)
+python -m tank_autonomy.sense.tracking.enemy_predictor.calibrate logs/run_...                   # 수집 로그로 다시 만들기
+```
+가상 주행 60분 기준, 확인용 구간(뒤 2/3) 95% 적중률 (보정 전 → 후):
+
+| dt | 파티클 | 칼만 |
+|---|---|---|
+| 1초 | 0.99 → 0.97 | 0.86 → 0.94 |
+| 5초 | 0.96 → 0.96 | 0.91 → 0.95 |
+| 10초 | 0.87 → **0.95** (반경 74 → 89 m) | 0.95 → 0.95 |
+
+지금 파일은 가상 주행으로 만든 값. 실제 수집 로그가 쌓이면 그 로그로 다시 만들어야 함.
