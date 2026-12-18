@@ -135,8 +135,9 @@ class EnemyKF:
             self.s[2:] *= self.p["v_max"] / v
 
     # ------------------------------------------------------------------ 관측
-    def _init(self, t, x, z, heading, speed):
+    def _init(self, t, x, z, heading, speed, sigma_pos=None):
         p = self.p
+        sp = p["sigma_pos"] if sigma_pos is None else sigma_pos
         self.t = t
         if heading is not None and p["use_heading"]:
             ux, uz = heading_vec(heading)
@@ -150,19 +151,37 @@ class EnemyKF:
             Pv = np.eye(2) * (p["v0"] ** 2 + p["sigma_v0_along"] ** 2)
             self.s = np.array([x, z, 0.0, 0.0], dtype=float)
         self.P = np.zeros((4, 4))
-        self.P[:2, :2] = np.eye(2) * p["sigma_pos"] ** 2
+        self.P[:2, :2] = np.eye(2) * sp ** 2
         self.P[2:, 2:] = Pv
 
-    def update(self, t, x, z, heading=None, speed=None):
-        """목격 1회 반영. t 는 초 단위 목격 시각."""
+    def update(self, t, x, z, heading=None, speed=None, sigma_pos=None, sigma_heading=None,
+               heading_flip=None, confidence=None):
+        """목격 1회 반영. t 는 초 단위 목격 시각.
+
+        관측마다 인식 오차를 따로 줄 수 있음 (안 주면 DEFAULTS). 이번 관측에만 쓰고 저장하지 않음.
+          sigma_pos (m), sigma_heading (°)  : 관측 잡음 R
+          confidence (0~1)                  : 낮을수록 R 을 1/confidence 배로 키움 (표준편차는 1/√confidence 배)
+          heading_flip (0~1)                : 방향이 180° 뒤집혀 올 확률. 0보다 크면 관측 방향과 그 반대 중
+                                              지금 추정 속도 방향에 가까운 쪽을 씀
+        """
         p = self.p
+        k = 1.0 / math.sqrt(max(float(confidence), 1e-3)) if confidence is not None else 1.0
+        sp = (p["sigma_pos"] if sigma_pos is None else max(float(sigma_pos), 0.1)) * k
+        sh = (p["sigma_heading"] if sigma_heading is None else max(float(sigma_heading), 0.5)) * k
+        fl = 0.0 if heading_flip is None else float(heading_flip)
+        if heading is not None and fl > 0 and self.s is not None:
+            vx, vz = self.s[2], self.s[3]
+            if vx * vx + vz * vz > p["heading_min_speed"] ** 2:
+                d = (heading - math.degrees(math.atan2(vx, vz)) + 180) % 360 - 180
+                if abs(d) > 90:
+                    heading = (heading + 180.0) % 360.0
         if self.s is None:
-            self._init(t, x, z, heading, speed)
+            self._init(t, x, z, heading, speed, sp)
             self.n_updates = 1
             return
         if t < self.t - 1e-6:       # 시간이 거꾸로 가면 (맵 재시작) 처음부터
             self.reset()
-            self._init(t, x, z, heading, speed)
+            self._init(t, x, z, heading, speed, sp)
             self.n_updates = 1
             return
         self.s, self.P = self._propagate(self.s, self.P, t - self.t)
@@ -170,15 +189,15 @@ class EnemyKF:
 
         # 1) 위치
         H = np.zeros((2, 4)); H[0, 0] = H[1, 1] = 1.0
-        self._kalman(np.array([x, z]), self.s[:2], H, np.eye(2) * p["sigma_pos"] ** 2)
+        self._kalman(np.array([x, z]), self.s[:2], H, np.eye(2) * sp ** 2)
 
         # 3) 속력 (선택): 속도 벡터 관측
         if speed is not None and p["use_speed"] and heading is not None:
             ux, uz = heading_vec(heading)
             Hv = np.zeros((2, 4)); Hv[0, 2] = Hv[1, 3] = 1.0
-            sh = math.radians(p["sigma_heading"]) * max(speed, 0.0)
+            shv = math.radians(sh) * max(speed, 0.0)
             Rm = np.array([[ux, uz], [uz, -ux]]).T
-            Rv = Rm @ np.diag([p["sigma_speed"] ** 2, sh ** 2 + 1e-4]) @ Rm.T
+            Rv = Rm @ np.diag([p["sigma_speed"] ** 2, shv ** 2 + 1e-4]) @ Rm.T
             self._kalman(np.array([speed * ux, speed * uz]), self.s[2:], Hv, Rv)
         # 2) 차체 방향 (EKF)
         elif heading is not None and p["use_heading"]:
@@ -188,7 +207,7 @@ class EnemyKF:
                 Hh = np.zeros((1, 4))
                 Hh[0, 2] = vz / v2
                 Hh[0, 3] = -vx / v2
-                Rh = np.array([[math.radians(p["sigma_heading"]) ** 2]])
+                Rh = np.array([[math.radians(sh) ** 2]])
                 self._kalman(np.array([math.radians(heading)]),
                              np.array([math.atan2(vx, vz)]), Hh, Rh, angle=True)
         self._clamp_speed()

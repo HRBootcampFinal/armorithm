@@ -159,16 +159,9 @@ class EnemyTracker:
         sp = float(sigma_pos) if _ok(sigma_pos) and sigma_pos >= 0 else None
         sh = float(heading_sigma) if _ok(heading_sigma) and heading_sigma >= 0 else None
         fl = min(max(float(heading_flip), 0.0), 1.0) if _ok(heading_flip) else None
-        if self.model == "kalman":
-            k = 1.0 / math.sqrt(max(conf, 1e-3)) if conf is not None else 1.0   # 신뢰 낮으면 관측 오차를 키움
-            if sp is not None:
-                self.m.p["sigma_pos"] = max(sp, 0.1) * k
-            if sh is not None:
-                self.m.p["sigma_heading"] = max(sh, 0.5) * k
-            self.m.update(float(t), float(x), float(z), heading, speed)
-        else:
-            self.m.update(float(t), float(x), float(z), heading, speed, sigma_pos=sp, sigma_heading=sh,
-                          heading_flip=fl, confidence=conf)
+        # 인식 오차는 이번 관측에만 넘김 (모델 설정을 바꾸지 않음 → 다음 관측에 남지 않음)
+        self.m.update(float(t), float(x), float(z), heading, speed, sigma_pos=sp, sigma_heading=sh,
+                      heading_flip=fl, confidence=conf)
         if self.track_id is None:
             self.track_n += 1
             self.track_id = self.track_n
