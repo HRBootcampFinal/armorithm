@@ -34,7 +34,7 @@ def run(segs, model, visible, hidden, sample=False):
     first_sample = None
     for seg in segs.values():
         ts = seg["sim_time"]
-        trk = EnemyTracker(model=model)
+        trk = EnemyTracker(model=model, allow_truth=True)   # 평가용: 정답값 입력 허용
         t0, t_end = ts[0], ts[-1]
         next_cam, t = t0, t0
         while t <= t_end:

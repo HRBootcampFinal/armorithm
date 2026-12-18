@@ -73,13 +73,16 @@ def _r(v, nd=3):
 
 class EnemyTracker:
     def __init__(self, model=MODEL, area=AREA, path_h=PATH_H, path_step=PATH_STEP, calib_file=CALIB_FILE,
-                 **model_params):
+                 allow_truth=False, **model_params):
+        """allow_truth: source="truth"(시뮬레이터 정답값) 관측을 받을지. 평가·개발 코드에서만 True.
+        운용 경로는 기본값 False 그대로 → 정답값이 필터에 들어가지 않음 (관찰자 원칙)"""
         if model not in ("kalman", "particle"):
             raise ValueError("model 은 'kalman' 또는 'particle'")
         self.model = model
         self.area = area
         self.path_h, self.path_step = float(path_h), float(path_step)
         self.model_params = model_params
+        self.allow_truth = bool(allow_truth)
         self.cov_scale = self._load_calib(calib_file)   # {dt: 반경 배율}. 공분산에는 배율² 를 곱함
         self.episode_n = 0
         self.track_n = 0
@@ -140,6 +143,8 @@ class EnemyTracker:
         source   "perception" (운용) / "truth" (평가·개발용 정답값)
         speed    (선택) 적 속력 (m/s). 있으면 파티클 필터가 정지/이동 판단에 씀 → 멈춘 적 예측 오차 크게 줄어듦
         """
+        if source == "truth" and not self.allow_truth:
+            return self._reject(t, "정답값(source=truth) 관측은 운용에서 받지 않음 (관찰자 원칙, 평가용은 allow_truth=True)")
         if not (_ok(t) and _ok(x) and _ok(z)):
             return self._reject(t, "시각 또는 위치가 숫자가 아님")
         heading = float(heading) % 360.0 if _ok(heading) else None
