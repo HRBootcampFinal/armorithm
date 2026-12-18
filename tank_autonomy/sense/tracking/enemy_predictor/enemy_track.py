@@ -24,7 +24,8 @@ C1.04 'Feature 제공 가능 여부 협의서 v0.2' 에서 인식·추적팀(C1.
 C1.04 설계기준서 반영
   - 관찰자 원칙: 운용 입력은 인식 결과(source="perception"). 시뮬레이터 정답값은 평가용(source="truth")으로만
   - 받은 값 검사: 숫자 아님 / 높이 이상(맵 밖 추락, y≈-2000 사례) / 이동 범위에서 크게 벗어남 / 시간 역전 → 버리고 이유 기록
-  - Restart(시각이 크게 되돌아감) 또는 new_episode() → 새 에피소드, 이전 정보 버림
+  - Restart(시각이 RESTART_BACK 넘게 되돌아가거나, RESTART_T0 미만 시각으로 되돌아감) 또는 new_episode()
+    → 새 에피소드, 이전 정보 버림
 """
 
 import json
@@ -50,7 +51,10 @@ MIN_SPEED_FOR_HEADING = 0.5 # 추정 속력이 이보다 작으면 진행 방향
 AREA_TOL = 15.0             # 이동 범위에서 이만큼(m) 넘게 벗어난 관측은 이상값
 Y_VALID = (3.0, 60.0)       # 적 높이 y 정상 범위 (평지 y ≈ 8.6)
 MIN_CONFIDENCE = 0.2        # 인식 confidence 가 이보다 낮은 관측은 버림 (confidence 를 안 주면 검사 안 함)
-RESTART_BACK = 5.0          # sim_time 이 이만큼(초) 넘게 되돌아가면 Restart 로 보고 새 에피소드
+RESTART_BACK = 1.0          # sim_time 이 이만큼(초) 넘게 되돌아가면 Restart 로 보고 새 에피소드
+                            # (관측 주기 0.5 s 라 1 s 넘게 순서가 뒤바뀌는 일은 없다고 봄)
+RESTART_T0 = 2.0            # 되돌아간 시각이 이 값(초) 미만이면 폭과 상관없이 Restart (판 시작 직후 Restart 대비)
+                            # 시뮬레이터 Restart 신호(/init)를 받을 수 있으면 new_episode() 를 직접 부르는 게 가장 확실
 CALIB_FILE = "calibration.json"   # compare_three.py 가 만드는 반경(공분산) 보정 배율. 없으면 보정 없이
 
 
@@ -150,7 +154,7 @@ class EnemyTracker:
             return self._reject(t, f"인식 신뢰도 낮음 confidence={conf:.2f}")
         if self.last is not None:
             back = self.last["t"] - t
-            if back > RESTART_BACK:
+            if back > RESTART_BACK or (back > 0 and t < RESTART_T0):
                 self.new_episode()          # 시각이 되돌아감 = 시뮬레이터 Restart
             elif back >= 0:
                 return self._reject(t, "이전 관측보다 늦지 않은 시각 (순서 뒤바뀜·중복)")
