@@ -25,20 +25,23 @@ from tank_autonomy.decide.planning.m4 import sight as si
 PATH = Path(
     os.environ.get("M4_SCENARIOS") or ob.MAPS / "m4_scenarios.json"
 )  # 환경변수: 시험용 다른 시나리오 파일
+RANDOM = Path(
+    os.environ.get("M4_RANDOM") or ob.MAPS / "m4_random.json"
+)  # 무작위 시작 배치 (이름 R1, R2, ...)
 ACCEL = 2.4
 LAGS = (0.5, 1.0, 1.6)  # trigger 를 지난 뒤 적이 실제로 움직이기까지 (초)
 DT = 0.1
 MIN_DIST, MAX_DIST = 40.0, 145.0  # 요구는 150 m 안
 GLIMPSE = 3  # 이만큼(x DT 초) 이어서 보여야 발견. 셀44-10: A2 는 0.1초 스치는 틈이 있는데 실제 실행에서는 발견 안 됨
 WATCH = 1.3  # 드러난 뒤 이 시간 동안 화면 안에 있어야 함 (초, 판단에 두 틱 필요)
-MAX_OFF = 20.0  # 그동안 정면에서 벗어난 각의 최대 (화면 ±24° 에서 여유 4°)
+MAX_OFF = 20.5  # 그동안 정면에서 벗어난 각의 최대 (화면 ±24° 에서 여유 3.5°)
 
 
 class Timeline:
     """우리 전차의 (시각 -> 위치, 진행 방향, 경로 진행 m). M4-3 모의 주행에서 뽑음"""
 
-    def __init__(self, route_name="mid"):
-        r = d.simulate(route_name, heading=320, delay=d.LAG_REAL)
+    def __init__(self, route_name="mid", route=None, heading=320):
+        r = d.simulate(route_name, heading=heading, route=route, delay=d.LAG_REAL)
         assert r["arrived"]
         xy = r["traj"][:: round(DT / (d.TICK / d.SUB))]
         step = len(r["traj"]) / len(xy) * d.TICK / d.SUB
@@ -57,7 +60,11 @@ def enemy_at(sc, t_since_go):
     """적이 출발한 지 t초 뒤 위치 (목표까지 직선, 가속 ACCEL)"""
     a, b = np.array(sc["spot"], float), np.array(sc["goal"], float)
     L = float(np.hypot(*(b - a)))
-    move = min(L, 0.5 * ACCEL * max(t_since_go, 0.0) ** 2)
+    t, t_max = (
+        max(t_since_go, 0.0),
+        d.V_MAX / ACCEL,
+    )  # 최고 속도까지만 빨라짐 (셀45-1: 멀리서 오는 적)
+    move = min(L, 0.5 * ACCEL * min(t, t_max) ** 2 + d.V_MAX * max(0.0, t - t_max))
     p = a + (b - a) * move / L
     return (float(p[0]), float(p[1]))
 
@@ -302,6 +309,11 @@ def search(kind, want=6, seed=1, tries=400_000, tl=None, S=None):
 
 def load():
     return json.loads(PATH.read_text(encoding="utf-8"))
+
+
+def load_all():
+    """고정 시나리오(A, B) + 무작위 시작 배치(R, 셀45-1: tank_autonomy/decide/planning/m4/random_start.py)"""
+    return {**load(), **(json.loads(RANDOM.read_text(encoding="utf-8")) if RANDOM.exists() else {})}
 
 
 def _many(a):

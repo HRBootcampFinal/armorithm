@@ -49,6 +49,9 @@ PIVOT_GAIN = 0.6  # 제자리 회전: 한 번에 남은 각의 이만큼만 (지
 YAW_PLAN = 26.0  # 속도 계획에 쓰는 °/s (나머지는 경로를 벗어났을 때 되돌아오는 몫)
 DECEL = 1.2  # W 세기를 낮춰서 줄이는 감속 (느리게 잡음)
 V_MIN = 6.0
+HOLD_V = 10.0  # 끝까지 꺾는 동안의 목표 속도 (m/s): 느릴수록 안쪽으로 돎 (W 를 놓으면 1초에 1.3 m/s 씩 줄어듦)
+WIDE_R = 2.6  # 중심이 장애물에 이보다 가까워지면 앞 모서리가 닿을 수 있음 -> 더 트인 핸들이 있으면 그쪽으로 (m)
+DODGE = 6  # 피할 핸들은 이만큼 앞까지 트여 있어야 함 (x 0.2초)
 CLEAR = 4.0  # 경로와 장애물 상자 사이 (전차 반폭 1.8 + 추종 오차)
 ROUTES = {  # 이름 -> 지나갈 점들 (없으면 최단)
     "short": [],
@@ -110,14 +113,34 @@ def near_box(boxes, far):
     return _NEAR[key][1]
 
 
+_ARR = {}  # 상자 목록 -> 배열 (매번 새로 만들지 않게)
+
+
 def clearance_min(pts, boxes):
     """경로 점들이 장애물 상자와 가장 가까운 거리 (벡터 계산)"""
     if not boxes:
         return math.inf
-    B = np.array([[o.x_min, o.x_max, o.z_min, o.z_max] for o in boxes])
-    dx = np.maximum(np.maximum(B[None, :, 0] - pts[:, None, 0], 0), pts[:, None, 0] - B[None, :, 1])
-    dz = np.maximum(np.maximum(B[None, :, 2] - pts[:, None, 1], 0), pts[:, None, 1] - B[None, :, 3])
-    return float(np.hypot(dx, dz).min())
+    if _ARR.get(id(boxes), (None,))[0] is not boxes:
+        _ARR[id(boxes)] = (boxes, np.array([[o.x_min, o.x_max, o.z_min, o.z_max] for o in boxes]))
+    B, (x0, z0), (x1, z1) = _ARR[id(boxes)][1], pts.min(axis=0), pts.max(axis=0)
+    far = np.hypot(
+        np.maximum(np.maximum(B[:, 0] - x1, 0), x0 - B[:, 1]),
+        np.maximum(np.maximum(B[:, 2] - z1, 0), z0 - B[:, 3]),
+    )
+    best = math.inf
+    for k in (
+        B[far < 10.0],
+        B[far >= 10.0],
+    ):  # 셀45-5: 길 둘레의 상자부터. 10 m 안에서 나오면 먼 상자는 볼 필요 없음
+        if len(k) and best >= 10.0:
+            dx = np.maximum(
+                np.maximum(k[None, :, 0] - pts[:, None, 0], 0), pts[:, None, 0] - k[None, :, 1]
+            )
+            dz = np.maximum(
+                np.maximum(k[None, :, 2] - pts[:, None, 1], 0), pts[:, None, 1] - k[None, :, 3]
+            )
+            best = min(best, float(np.hypot(dx, dz).min()))
+    return best
 
 
 @dataclass
@@ -125,6 +148,7 @@ class Route:
     pts: np.ndarray  # (N, 2) 1 m 간격
     s: np.ndarray  # 누적 거리
     v: np.ndarray  # 그 자리 목표 속도
+    hold: tuple = None  # 셀45-7: (+1 오른쪽 / -1 왼쪽, 방향 °) 차체가 그 방향이 될 때까지 길을 안 따라가고 핸들을 끝까지 꺾음
 
     @property
     def length(self):
@@ -169,17 +193,19 @@ def _round(pts, boxes, passes=2500):
 def _speeds(pts):
     n, k = len(pts), 4
     h = np.degrees(np.arctan2(*np.gradient(pts, axis=0).T))
-    v = np.full(n, V_MAX)
-    for i in range(n):
-        a, b = max(0, i - k), min(n - 1, i + k)
-        turn = abs(adiff(h[b], h[a]))
-        if turn > 0.5 and b > a:
-            radius = (b - a) / math.radians(turn)
-            v[i] = min(V_MAX, max(V_MIN, radius * math.radians(YAW_PLAN)))
+    i = np.arange(n)
+    a, b = np.maximum(0, i - k), np.minimum(n - 1, i + k)
+    turn = np.abs(adiff(h[b], h[a]))
+    v = np.where(
+        (turn > 0.5) & (b > a),
+        np.clip((b - a) / np.radians(np.maximum(turn, 0.5)) * math.radians(YAW_PLAN), V_MIN, V_MAX),
+        V_MAX,
+    )
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
-    for i in range(n - 2, -1, -1):  # 앞의 느린 자리에 맞춰 미리 감속
-        v[i] = min(v[i], math.sqrt(v[i + 1] ** 2 + 2 * DECEL * (s[i + 1] - s[i])))
-    return s, v
+    w = (
+        v**2 + 2 * DECEL * s
+    )  # 앞의 느린 자리에 맞춰 미리 감속: v[i]² <= v[j]² + 2·DECEL·(s[j] - s[i]), j > i
+    return s, np.sqrt(np.minimum.accumulate(w[::-1])[::-1] - 2 * DECEL * s)
 
 
 def make_route(name="short", start=None, finish=None, boxes=None):
@@ -207,10 +233,11 @@ class Follower:
 
     def __init__(self, route, boxes, finish=None, start="align", last=None, brake_to_center=False):
         self.r, self.boxes = route, boxes
-        self.hits = near_box(boxes, 1.6)
+        self.hits, self.wide = near_box(boxes, 1.6), near_box(boxes, WIDE_R)
         f = finish or load_places()["finish"]
         self.finish = f
         self.i = 0
+        self.hold = route.hold
         self.phase = start  # align -> drive -> arrive -> done
         self.last = self.prev = last or ("STOP", 1.0, "", 0.0)
         self.guard_stops = 0
@@ -251,6 +278,25 @@ class Follower:
             now, cmd = cmd, F.step(out[-1], car.h, car.v)
         return out, turns
 
+    @staticmethod
+    def _gas(v, v_ref):
+        """W 세기. 셀45-7: 낮은 세기로는 가속도 약함 -> 목표보다 느리면 한 틱에 목표 속도까지 올릴 만큼 세게 (실제 R16: 세기 0.31 로 5초 동안 기어감)"""
+        return round(max(0.2, min(1.0, max(v_ref / V_MAX, (v_ref - v) / (ACCEL * TICK)))), 3)
+
+    def _dodge(self, p, h, v, steer):
+        """셀45-7: 이대로면 박을 때, 서기 전에 먼저 핸들을 바꿔 봄 (지금 핸들에 가까운 것부터) -> 안 박는 핸들 (+ 오른쪽) 또는 None"""
+        for w in sorted((-1.0, -0.7, -0.4, 0.4, 0.7, 1.0), key=lambda w: abs(w - steer)):
+            x, z, a = p[0], p[1], h
+            for _ in range(DODGE):
+                a += YAW_FULL * w * 0.2
+                x += v * 0.2 * math.sin(math.radians(a))
+                z += v * 0.2 * math.cos(math.radians(a))
+                if self.wide((x, z)):
+                    break
+            else:
+                return w
+        return None
+
     def step(self, pos, heading, speed):
         self.prev = self.last  # 새 명령이 먹기 전까지 먹고 있는 명령
         self.last = cmd = self._step(pos, heading, abs(speed))
@@ -259,7 +305,7 @@ class Follower:
     def _step(self, pos, heading, v):
         stop = ("STOP", 1.0, "", 0.0)
         pts, s = self.r.pts, self.r.s
-        win = slice(self.i, min(len(pts), self.i + 60))
+        win = slice(self.i, self.i + 60)
         self.i = win.start + int(np.argmin(np.hypot(pts[win, 0] - pos[0], pts[win, 1] - pos[1])))
         if self.phase == "done":
             return stop
@@ -324,11 +370,8 @@ class Follower:
         hm = math.radians(heading + yaw * LAG / 2)
         p1 = (pos[0] + v * LAG * math.sin(hm), pos[1] + v * LAG * math.cos(hm))
         h1 = heading + yaw * LAG
-        j = self.i + int(
-            np.argmin(
-                np.hypot(pts[self.i : self.i + 60, 0] - p1[0], pts[self.i : self.i + 60, 1] - p1[1])
-            )
-        )
+        near = slice(self.i, self.i + 60)
+        j = self.i + int(np.argmin(np.hypot(pts[near, 0] - p1[0], pts[near, 1] - p1[1])))
         look = min(LOOK_MAX, max(7.0, LOOK_K * v))
         k = min(len(pts) - 1, int(np.searchsorted(s, s[j] + look)))
         aim = pts[k]
@@ -338,8 +381,16 @@ class Follower:
         if abs(alpha) > math.pi / 2:
             rate = math.copysign(YAW_FULL, alpha)
         w_steer = min(1.0, abs(rate) / YAW_FULL)
+        if self.hold is not None:
+            rest = self.hold[0] * adiff(self.hold[1], h1)
+            if rest > 5 and self.phase == "drive":
+                rate, w_steer = self.hold[0], min(1.0, rest / (YAW_FULL * TICK))
+            else:
+                self.hold = None
         ahead = min(len(pts) - 1, int(np.searchsorted(s, s[j] + v * TICK)))
         v_ref = float(self.r.v[j : ahead + 1].min())
+        if self.hold is not None:
+            v_ref = min(v_ref, HOLD_V)
 
         # 이대로면 박는가: 한 틱 반 동안 지금 핸들로 가 봄
         if v > 2:
@@ -348,6 +399,16 @@ class Follower:
                 h += YAW_FULL * w_steer * (1 if rate > 0 else -1) * 0.2
                 x += v * 0.2 * math.sin(math.radians(h))
                 z += v * 0.2 * math.cos(math.radians(h))
+                if self.wide((x, z)) and not (self.brake_to_center and left < CREEP):  # noqa: SIM102
+                    if (
+                        away := self._dodge(p1, h1, v, w_steer * (1 if rate > 0 else -1))
+                    ) is not None:
+                        return (
+                            "W",
+                            self._gas(v, v_ref),
+                            "D" if away > 0 else "A",
+                            round(abs(away), 3),
+                        )
                 if self.hits((x, z)):
                     if self.brake_to_center and left < CREEP and self._open_to_finish(pos):
                         self.phase = "arrive"  # 셀44-21: 진지 바로 앞 -> 길을 새로 찾아 크게 돌지 않고, 서서 방향만 맞춰 천천히 들어감
@@ -356,16 +417,12 @@ class Follower:
                     self.phase = "align"
                     return stop
         ad = "" if w_steer < 0.04 else ("D" if rate > 0 else "A")
-        return (
-            "W",
-            round(max(0.2, min(1.0, v_ref / V_MAX)), 3),
-            ad,
-            round(w_steer if ad else 0.0, 3),
-        )
+        return "W", self._gas(v, v_ref), ad, round(w_steer if ad else 0.0, 3)
 
 
 class Physics:
-    """모의 주행용 전차 (M4-2 실측). 명령은 한 틱 늦게 먹음"""
+    """모의 주행용 전차 (M4-2 실측). 명령은 한 틱 늦게 먹음.
+    셀45-7: 가속도 = ACCEL x W 세기 (실제 기록 667틱: 세기 1.0 -> 2.3, 0.6 -> 1.5, 0.4 -> 0.75, 0.2 -> 0.6 m/s²). 전에는 늘 2.4 로 봐서 다시 출발할 때 실제보다 빨랐음"""
 
     def __init__(self, x, z, heading=0.0, accel=ACCEL, decel=DECEL, yaw=YAW_FULL):
         self.x, self.z, self.h, self.v = x, z, heading, 0.0
@@ -378,7 +435,7 @@ class Physics:
             if ws == "W":
                 top = V_MAX * ww
                 self.v = (
-                    min(top, self.v + self.accel * dt)
+                    min(top, self.v + self.accel * ww * dt)
                     if self.v < top
                     else max(top, self.v - self.decel * dt)
                 )

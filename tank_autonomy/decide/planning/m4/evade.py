@@ -32,6 +32,13 @@
 #      j) 셀44-19: 길을 장애물에서 WIDE m 띄움 (안 되면 INFLATE). 실제 B1 4번 진지: 바위 2.4 m 옆에서 꺾다가 차체 모서리와 포신이 17번 부딪힘,
 #         실제 B5: 2번 진지로 가는 짧은 길이 바위에 붙어 있어 '걸릴 위험' 으로 밀리고, 적 22 m 앞을 크게 도는 길이 뽑힘
 #         전차를 점이 아니라 차체 네모(hull_gap)로 검사. 고르는 값 = 도착 + 노출 시간 + 적에게 다가간 만큼 (cost_s)
+#      k) 셀45-4, 45-5: 실제 R16 ~ R20 (무작위 배치)
+#         R16 적 11 m 옆을 지나감 -> 적에게 CLOSE m 안으로 지나가면 벌점, 더 돌아서(OVER) 벗어나는 길도 후보로
+#         R18 크게 돌다가 맵 끝까지 밀려남 -> 맵 끝도 벽으로 침 (EDGE_IN)
+#         후보가 늘어 준비가 한 틱을 넘기면 판단이 늦어져 오히려 더 나빠짐(모의 20판 중 2판 맞음) -> 계산을 빠르게 (pull, 먼저 거르기 FULL)
+#      l) 셀45-7: 실제 R16 (12-19 11:56): 집에 부딪혀 10초 헤맴. 세 가지가 겹침
+#         판단한 틱에는 계산한 만큼 명령이 늦게 먹는데(JUDGE_S) 모델은 몰랐음 / 여유 0.8 m 인 길을 골랐음 -> 좁을수록 벌점(GAP_W)
+#         / 더 급하게 꺾으면 집도 적도 멀리 두고 지나는 길이 있는데 후보에 없었음 -> 끝까지 꺾는 길(HARD). 서서 도는 길은 필요 없어져서 뺌
 #  - 적 모델: 발견 틱에 멈추고 즉시 조준(REACT 0), 명령은 한 틱 뒤에 먹음, 우리를 한 틱 앞서 겨눔 (적 서버와 같은 규칙)
 # ============================================================
 import itertools
@@ -62,6 +69,17 @@ INFLATE = 3.0
 WIDE = 5.0  # 되도록 장애물에서 이만큼 띄운 길 (m): 차체 모서리 3.9 + 따라가는 오차 1
 LONGER = 15.0  # 띄운 길이 이보다 더 돌아가면 INFLATE 길을 씀 (m)
 EXPOSE_W, NEAR_W = 1.0, 0.1  # 노출 1초 = 1초 늦는 것, 적에게 10 m 다가감 = 1초 늦는 것
+EDGE, EDGE_IN = (
+    20.0,
+    2.0,
+)  # 셀45-4: 맵 끝 바깥을 두께 EDGE m 벽으로 침 (실제 R18: 크게 돌다가 z=300 까지 밀려남). 벽은 맵 안쪽 EDGE_IN m 부터
+OVER = (0.0, 40.0)  # 셀45-4: 진지 쪽을 본 뒤에도 이만큼(°) 더 돌아 적에게서 벗어나는 길도 후보로
+CLOSE, CLOSE_W = (
+    40.0,
+    0.2,
+)  # 셀45-4: 가는 길이 적에게 CLOSE m 보다 가까워지면 1 m 에 CLOSE_W 초씩 더 (실제 R16: 적 11 m 옆을 지나감)
+RISK_W = 10.0  # 셀45-6: 적이 쏠 확률 100% = 10초 늦는 것 (실제 R16: 확률 100% 인 1번과 20 ~ 65% 인 2번이 같은 점수라 1번으로 감)
+FULL = 2  # 진지마다 적 위치 후보 전부로 끝까지 재는 길의 수
 ENTRY_PAST = 10.0  # 들어가는 점 = 원 긴 반지름 + 이만큼 앞
 ANCHOR = (
     4.0,
@@ -71,7 +89,18 @@ CHAIKIN = (3, 2, 1, 0)  # 모서리 둥글리기 횟수 (장애물 여유가 모
 HULL = 1.9  # 중심 ~ 장애물: 이보다 가까우면 차체가 닿음 (반폭 1.5 ~ 1.8). 셀44-17: 전에는 1.2 라 바위에 붙는 길도 골랐음
 HULL_GAP = 0.2  # 차체 네모와 장애물 사이 (m)
 MIN_CLEAR = 2.0
-RISKY_S = 8.0  # 셀44-21: 미리 달려 보면 닿긴 하지만 바위에 스칠 수 있는 길의 벌점 (초). 걸리면 길을 다시 찾는 데 드는 시간쯤
+SOON_OK = 0.5  # 앞으로 SOON 초 동안 차체 여유가 이보다 크면 곧 닿는 것은 아님 (m)
+SOON, OPEN = (
+    4.0,
+    3.0,
+)  # 셀44-22: 달리던 중 길을 바꿔도 되는 트인 곳 = 앞으로 SOON 초 동안 차체와 장애물 사이가 OPEN m 넘음
+HEADS = 1  # 그중 들어가는 쪽은 짧은 것 하나만 (둘이면 준비가 한 틱 0.6초에 가까워짐)
+HARD = (3, 4)  # 셀45-7: 핸들을 끝까지 이만큼(틱) 꺾고 나서 진지로 가는 길도 후보로 (한 틱 = 24°)
+GAP_OK, GAP_W = (
+    2.5,
+    1.0,
+)  # 셀45-7: 미리 달려 본 차체 여유가 GAP_OK m 보다 좁으면 흔들어 달려 봄, 1 m 에 GAP_W 초씩 더
+RISKY_S = 20.0  # 셀45-7: 흔들어 본 것(SHAKE) 중 부딪히거나 선 비율 x 이만큼 벌점 (초). 실제 R16: 집에 부딪혀 10초 헤매고 노출도 늘어남
 ROOMY, TIGHT_S = 2.5, 2.0  # 여유가 ROOMY m 보다 좁은 길은 이만큼(초) 늦게 닿는 것으로 침
 FAR = 60.0  # 진지와 적 사이가 이보다 가까우면 위험 (m). 실제로 맞을 뻔한 포탄은 38 ~ 42 m 에서 쏜 것, 59 m 부터는 앞에 떨어짐
 WAITS = (
@@ -81,7 +110,12 @@ WAITS = (
 )  # 바로 꺾는 길이 하나도 안 되는 진지만: 이만큼 더 곧장 가다 꺾는 후보 (m). 실제 로그 8판 x 18 자리: 갈 곳 없음 14 -> 0
 HORIZON = 30.0
 SAMPLE = 0.2  # 노출·조준 계산 간격 (초)
-SHAKE = ((4.0, 1.5, 0.0), (-4.0, -1.5, 0.2))  # (방향 °, 속도 m/s, 지연 초)
+SHAKE = (
+    (4.0, 1.5, 0.0),
+    (-4.0, -1.5, 0.2),
+    (4.0, 0.0, 0.25),
+    (-4.0, 0.0, 0.05),
+)  # (방향 °, 속도 m/s, 지연 초)
 SHAKE_SEC = 7.0
 RISK_OK = 0.10  # 쏠 확률이 이 안이면 안전으로 봄
 ARC_RATE = 33.0  # 경로 첫 원호의 °/s (핸들 최대 40 보다 작게: 나머지는 바로잡는 몫)
@@ -96,6 +130,7 @@ YAW_TOL, PITCH_TOL = 1.0, 1.5
 PITCH_SLACK = (
     0.5  # 경사 한계는 적이 선 자리 1 m 차이로도 바뀜 -> 한계에 이만큼 못 미쳐도 쏠 수 있다고 봄
 )
+JUDGE_S = 0.10  # 셀45-7: 판단하는 틱에는 계산 시간만큼 명령이 늦게 먹음 (초). 실제 43판: 0.10 -> 0.15 ~ 0.20초
 LAG = d.LAG_REAL  # 미리 달려 볼 때 명령이 먹는 지연 (실측)
 # 셀44-4: 적 위치 불확실. 발견 순간 적은 아직 달리고 있고, 멈추라는 신호가 가서 서기까지 앞으로 5~10 m 더 감
 #   (첫 B2 실험: 발견 (46.5, 160.6) -> 실제 조준·발사 자리 (47.4, 150.9). 그 자리는 위아래 한계가 달라서
@@ -121,6 +156,7 @@ class Result:
     min_clear: float = math.inf
     guard_stops: int = 0
     stops_mid: int = 0
+    soon_gap: float = math.inf  # 앞으로 SOON 초 동안 차체 ~ 장애물 최소 (m)
     shaky: int = 0  # 조금 흔들어 달려 본 것 중 서거나 닿은 수
     length: float = 0.0
     margin: float = None
@@ -157,6 +193,11 @@ class Result:
         )
 
     @property
+    def scrape(self):
+        """부딪힐 비율 (0 ~ 1): 그대로 달려도 닿으면 1, 아니면 흔들어 본 것 중 닿은 비율"""
+        return 1.0 if self.hull_gap <= HULL_GAP else min(1.0, self.shaky / len(SHAKE))
+
+    @property
     def safe(self):
         """적 위치 후보 전부에서 안 쏘고, 서는 자리도 가려짐"""
         return self.drives_ok and self.n_safe == self.n_var
@@ -179,13 +220,16 @@ class Result:
 
     @property
     def cost_s(self):
-        """도착 시간 + 좁은 길이면 TIGHT_S (셀44-17) + 노출 시간 + 적에게 다가간 만큼 (셀44-19)"""
+        """도착 시간 + 좁은 길이면 TIGHT_S (셀44-17) + 노출 시간 + 적에게 다가간 만큼 (셀44-19) + 적 옆을 지나는 벌점 (셀45-4) + 쏠 확률 (셀45-6)"""
         return (
             self.t_arrive
             + (TIGHT_S if self.min_clear < ROOMY else 0.0)
-            + (RISKY_S if self.risky else 0.0)
+            + RISKY_S * self.scrape
             + EXPOSE_W * self.exposed_s
             + NEAR_W * self.closer
+            + CLOSE_W * max(0.0, CLOSE - self.pass_near)
+            + RISK_W * self.risk
+            + GAP_W * max(0.0, GAP_OK - self.hull_gap)
         )
 
     def key(self):
@@ -277,9 +321,15 @@ class GridPaths:
             )[1]
         pred, cur, out = self.pred[gid], sc[0] * n + sc[1], []
         while cur >= 0 and len(out) < n * n:
-            out.append(self.g.to_pos((cur // n, cur % n)))
+            out.append(cur)
             if cur == gid:
-                return out
+                c = np.array(out)
+                return list(
+                    zip(
+                        ((c // n + 0.5) * self.g.cell).tolist(),
+                        ((c % n + 0.5) * self.g.cell).tolist(),
+                    )
+                )
             cur = pred[cur]
         return None
 
@@ -302,13 +352,48 @@ class GridPaths:
     def pull(self, pts):
         """칸 경로 -> 직선으로 보이는 점끼리만 남김"""
         out, i = [pts[0]], 0
+        A, q = np.array(pts, float), np.linspace(0.0, 1.0, 24)
+        top = self.g.n - 1e-6
+        inside = bool((A >= 0).all() and (A < top).all())
         while i < len(pts) - 1:
             j = len(pts) - 1
-            while j > i + 1 and not self.line_free(pts[i], pts[j]):
-                j -= 1
+            if (
+                inside and j > i + 8
+            ):  # 셀45-5: line_free 가 보는 점 중 24개만 한꺼번에 먼저 봄 -> 확실히 막힌 것은 건너뜀 (결과는 같음, 준비가 절반으로)
+                P = A[i + 2 :]
+                k = (
+                    np.maximum(
+                        2, (np.hypot(P[:, 0] - A[i, 0], P[:, 1] - A[i, 1]) / 0.5).astype(int) + 1
+                    )[:, None]
+                    - 1
+                )
+                t = np.round(q * k) / k
+                x, z = A[i, 0] + (P[:, :1] - A[i, 0]) * t, A[i, 1] + (P[:, 1:] - A[i, 1]) * t
+                may = self.flat[x.astype(int) * self.g.n + z.astype(int)].all(axis=1)
+                while j > i + 1 and not (may[j - i - 2] and self.line_free(pts[i], pts[j])):
+                    j -= 1
+            else:
+                while j > i + 1 and not self.line_free(pts[i], pts[j]):
+                    j -= 1
             out.append(pts[j])
             i = j
         return out
+
+
+def worth_switching(b, stay, by):
+    """가던 길(stay)을 새 길(b)로 바꿀 만큼 나은가 (점수 차이가 by 초 넘게).
+    셀44-22: 같은 진지로 가는 중에 '나중에 스칠 위험' 만 줄이려는 거라면, 바로 앞(SOON 초)이 트여 있을 때만.
+      도착·노출이 그대로인데 벽 앞에서 길을 바꾸면 오히려 벽에 붙음 (실제 A4 17:45: 여유 1.9 -> 0.8 m)"""
+    gain = stay.cost_s - b.cost_s
+    if (
+        b.soon_gap < OPEN if b.cp == stay.cp else stay.soon_gap > SOON_OK
+    ):  # 셀45-7: 곧 닿을 게 아니면 '나중에 스칠 위험'만으로 다른 진지로도 안 바꿈 (모의 R111: 2번 -> 1번 -> 2번, 핸들이 좌우로)
+
+        def scrape(r):
+            return RISKY_S * r.scrape + GAP_W * max(0.0, GAP_OK - r.hull_gap)
+
+        gain -= max(0.0, scrape(stay) - scrape(b))
+    return b.rank <= stay.rank and gain > by
 
 
 def chaikin(pts, k):
@@ -329,7 +414,11 @@ class Evader:
     def __init__(self, sight=None, boxes=None, map_name=ob.MAP_NAME):
         self.S = sight or si.Sight(map_name)
         self.T = get_terrain()
-        self.boxes = boxes or ob.load_boxes(map_name)[0]
+        a, b, lo, hi = -EDGE, 300.0 + EDGE, EDGE_IN, 300.0 - EDGE_IN
+        self.boxes = list(boxes or ob.load_boxes(map_name)[0]) + [
+            ob.Obstacle("맵 끝", *q)
+            for q in ((a, lo, a, b), (hi, b, a, b), (a, b, a, lo), (a, b, hi, b))
+        ]
         self.places = d.load_places(map_name)
         self.grid = build_grid(MapData("m4", 300, (0, 0), (1, 1), self.boxes), inflate=INFLATE)
         self.gp = GridPaths(self.grid)
@@ -393,7 +482,7 @@ class Evader:
             self._near[goal] = self.gp.nearest_free(goal)
         return self._near[goal]
 
-    def arc(self, pos, heading, v, goal, side, wait=0.0):
+    def arc(self, pos, heading, v, goal, side, wait=0.0, over=0.0):
         """지금 속도로 side(+1 오른쪽 / -1 왼쪽)로 돌다가 goal 쪽을 보게 되는 데까지의 점들 (막히면 None)"""
         R = max(v, 7.0) / math.radians(ARC_RATE)
         lag = max(1.0, v * LAG) + wait
@@ -402,15 +491,22 @@ class Evader:
         pts, turned, left0 = [pos, (x, z)], 0.0, None
         if not self.gp.line_free(pos, (x, z)):
             return None
+        more = None  # 진지 쪽을 본 뒤 더 돌 각
         while turned <= ARC_MAX:
+            if more is not None and more <= 0:
+                return pts
             want = self._toward((x, z), goal)
             if want is None:
                 return None
             left = (side * (want - heading) - turned) % 360
-            if left < ARC_STEP or left > 360 - 2 * ARC_STEP:
-                return pts
-            if left0 is not None and left > left0 + 180:  # 목표 방향을 지나침
-                return pts
+            if more is None and (
+                left < ARC_STEP
+                or left > 360 - 2 * ARC_STEP
+                or (left0 is not None and left > left0 + 180)
+            ):  # 목표 쪽을 봄 (또는 지나침)
+                if not over:
+                    return pts
+                more = over
             left0 = left
             a = math.radians(ARC_STEP)
             mid = math.radians(heading + side * (turned + ARC_STEP / 2))
@@ -420,6 +516,7 @@ class Evader:
                 return None
             x, z = q
             turned += ARC_STEP
+            more = None if more is None else more - ARC_STEP
             pts.append(q)
         return None
 
@@ -429,9 +526,25 @@ class Evader:
         out = []
         if v < 1.0:  # 서 있음: 제자리에서 돌고 출발
             rt = self._finish_route([pos], cp, entry, wide)
-            return [] if rt is None else [rt]
-        for side, wait in [(s, w) for w in waits for s in (1, -1)]:
-            a = self.arc(pos, heading, v, first, side, wait)
+            out = [] if rt is None else [rt]
+            if (
+                d.clearance(pos, self.boxes) < HALF_LEN + 0.5
+            ):  # 셀45-7: 장애물에 붙어 있음 -> 먼저 똑바로 멀어진 뒤 가는 길도 (모의 B7016: 같은 바위를 계속 밂)
+                o = min(self.boxes, key=lambda o: d.clearance(pos, [o]))
+                x, z = (
+                    pos[0] - min(max(pos[0], o.x_min), o.x_max),
+                    pos[1] - min(max(pos[1], o.z_min), o.z_max),
+                )
+                n = math.hypot(x, z) or 1.0
+                q = (pos[0] + 6.0 * x / n, pos[1] + 6.0 * z / n)
+                if (
+                    self.gp.free[self.gp.cell(q)]
+                    and (rt := self._finish_route([pos, q], cp, entry, wide)) is not None
+                ):
+                    out.append(rt)
+            return out
+        for side, wait, over in [(s, w, o) for w in waits for o in OVER for s in (1, -1)]:
+            a = self.arc(pos, heading, v, first, side, wait, over)
             if a is None:
                 continue
             rt = self._finish_route(a, cp, entry, wide)
@@ -501,6 +614,40 @@ class Evader:
         )
         return d.clearance_min(pts, self.boxes)
 
+    def hards(self, state):
+        """셀45-7: 핸들을 끝까지 HARD 틱 동안 꺾은 길 머리 = 실제 전차 모델로 달린 자취. 길 따라가기는 앞을 미리 보고 핸들을 일찍 풀어서 이런 급회전을 못 냄 (실제 R16: 집에 부딪힘)"""
+        out = []
+        for side, ad in ((1, "D"), (-1, "A")):
+            car = d.Physics(*state["pos"], heading=state["heading"])
+            car.v = state["speed"]
+            wait = LAG + state.get("late", 0.0)
+            car.run(state["last"], wait)
+            pts = [state["pos"], (car.x, car.z)]
+            for k in range(1, max(HARD) + 1):
+                sec = d.TICK - (wait if k == 1 else 0.0)
+                for _ in range(3):
+                    car.run(("W", d.Follower._gas(car.v, d.HOLD_V), ad, 1.0), sec / 3)
+                    pts.append((car.x, car.z))
+                if d.clearance_min(np.array(pts[-3:]), self.boxes) < HULL:
+                    break
+                if k in HARD:
+                    out.append((list(pts), car.h, car.v, side))
+        return out
+
+    def hard_route(self, head, cp, entry):
+        pts, h, v, side = head
+        b = self.route(pts[-1], h, v, cp, entry)
+        if b is None:
+            return None
+        a = d._resample(pts)
+        p = np.r_[a, b.pts[1:]]
+        return d.Route(
+            p,
+            np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))],
+            np.r_[np.full(len(a), max(v, b.v[0])), b.v[1:]],
+            hold=(side, h),
+        )
+
     def _finish_route(self, head, cp, entry, wide=True):
         c = (cp["x"], cp["z"])
         wps = [head[-1]] + ([dict(self.targets(cp))[entry]] if entry else []) + [c]
@@ -538,16 +685,16 @@ class Evader:
 
     # ---------------- 미리 달려 보기 ----------------
     @staticmethod
-    def _drive(F, car, applied, limit, t0=0.0, delay=LAG, res=None):
+    def _drive(F, car, applied, limit, t0=0.0, delay=LAG, res=None, late=0.0):
         """제어(Follower)와 전차 모델을 끝까지 돌림 -> (끝난 시각, [(t, x, z)])"""
         t, samples, moving, sub = t0, [], False, d.TICK / d.SUB
         while t < limit and F.phase != "done":
             cmd = F.step((car.x, car.z), car.h, car.v)
             for k in range(d.SUB):
-                car.run(applied if (k + 0.5) * sub < delay else cmd, sub)
+                car.run(applied if (k + 0.5) * sub < delay + late else cmd, sub)
                 if k % 4 == 3:
                     samples.append((t + (k + 1) * sub, car.x, car.z))
-            applied = cmd
+            applied, late = cmd, 0.0
             if res is not None and F.phase == "drive":
                 if moving and car.v < 1.0:
                     res.stops_mid += 1
@@ -575,9 +722,9 @@ class Evader:
             "t0": sec,
         }
 
-    def _shaky(self, route, cp, state):
+    def _shaky(self, route, cp, state, gap=0.0):
         """상태를 조금 흔들어 첫 SHAKE_SEC 초를 달려 봄 -> 서거나 부딪힌 경우의 수"""
-        if state["speed"] < 1.0:
+        if state["speed"] < 1.0 or gap > GAP_OK:
             return 0
         bad = 0
         for dh, dv, lag in SHAKE:
@@ -591,7 +738,9 @@ class Evader:
             )
             car = d.Physics(*state["pos"], heading=state["heading"] + dh)
             car.v = max(0.0, state["speed"] + dv)
-            _, run = self._drive(F, car, state["last"], SHAKE_SEC, 0.0, lag)
+            _, run = self._drive(
+                F, car, state["last"], SHAKE_SEC, 0.0, lag, late=state.get("late", 0.0)
+            )
             bad += int(
                 F.guard_stops > 0
                 or d.clearance_min(np.array([q[1:] for q in run]), self.boxes) < HULL
@@ -613,7 +762,9 @@ class Evader:
         car = d.Physics(*state["pos"], heading=state["heading"])
         car.v = state["speed"]
         res = Result(0, 0)
-        t, run = self._drive(F, car, state["last"], HORIZON, state.get("t0", 0.0), delay, res)
+        t, run = self._drive(
+            F, car, state["last"], HORIZON, state.get("t0", 0.0), delay, res, state.get("late", 0.0)
+        )
         res.arrived = F.phase == "done"
         res.t_arrive = t if res.arrived else math.inf
         res.stop = (car.x, car.z)
@@ -621,7 +772,14 @@ class Evader:
         res.length = route.length
         if run:
             res.min_clear = d.clearance_min(np.array([q[1:] for q in run]), self.boxes)
-            res.hull_gap = self.gap(run)
+            # 셀45-7: 장애물에 붙어 서 있다가 출발하면 어느 길이든 '닿음'이라 구별이 안 됨 -> 차체가 빠져나온 뒤(3 m 밖)만 봄
+            away = (
+                [q for q in run if math.dist(q[1:3], state["pos"]) > 3.0]
+                if state["speed"] < 1.0
+                else run
+            )
+            res.hull_gap = self.gap(away if len(away) > 1 else run)
+            res.soon_gap = self.gap([q for q in run if q[0] <= run[0][0] + SOON])
         return res, state.get("pre", []) + run
 
     def rollout(
@@ -751,6 +909,7 @@ class Evader:
     def prepare(self, state, original=None):
         """적과 상관없는 부분: 후보 길을 만들고 끝까지 달려 봄 (도착 빠른 순). original = (route, finish, 진행 번호): 원래 길도 같이"""
         items = []
+        hards = self.hards(state) if state["speed"] > 5 else []
         for cp in self.places["checkpoints"]:
             good, had = False, []
             for waits, wide in (((0.0,), True), ((0.0,), False), (WAITS, True)):
@@ -766,9 +925,21 @@ class Evader:
                         r, samples = self._run(rt, cp, state)
                         r.cp, r.entry = cp["id"], entry
                         if r.drives_ok:
-                            r.shaky = self._shaky(rt, cp, state)
+                            r.shaky = self._shaky(rt, cp, state, r.hull_gap)
                         good = good or r.drives_ok
                         items.append((r, rt, samples))
+            for head in hards:  # 셀45-7: 끝까지 꺾는 길 (들어가는 쪽은 짧은 것 HEADS 개)
+                rts = [
+                    (rt.length, e, rt)
+                    for e, _ in self.targets(cp)
+                    if (rt := self.hard_route(head, cp, e)) is not None
+                ]
+                for _, entry, rt in sorted(rts, key=lambda q: q[0])[:HEADS]:
+                    r, samples = self._run(rt, cp, state)
+                    r.cp, r.entry, r.note = cp["id"], entry, "끝까지 꺾음"
+                    if r.drives_ok:
+                        r.shaky = self._shaky(rt, cp, state, r.hull_gap)
+                    items.append((r, rt, samples))
         items.sort(key=lambda c: c[0].t_arrive)
         org = (
             None
@@ -777,10 +948,20 @@ class Evader:
         )
         return {"state": state, "items": items, "original": org}
 
-    def renew(self, prep, state):
+    def renew(self, prep, state, obs=None):
         """셀44-21: 조금 지난 준비를 지금 자리에서 다시 씀 (길은 그대로, 달려 보기만 새로). 새로 준비하는 것보다 훨씬 빠름"""
-        items, n = [], {}
-        for r0, rt, _ in sorted(prep["items"], key=lambda c: (not c[0].drives_ok, c[0].t_arrive)):
+        items, n, order = (
+            [],
+            {},
+            sorted(prep["items"], key=lambda c: (not c[0].drives_ok, c[0].t_arrive)),
+        )
+        if (
+            obs is not None
+        ):  # 셀45-4: 빠른 길 2개가 아니라 이 적에게 좋은 길 2개 (전에는 적을 멀리 도는 길이 여기서 버려짐)
+            for r0, _, samples in order:
+                self._exposure(r0, samples, obs, ENEMY_DRIFT[1:2])
+            order.sort(key=lambda c: c[0].key())
+        for r0, rt, _ in order:
             if not (r0.drives_ok or r0.risky) or n.get(r0.cp, 0) >= 2:
                 continue
             n[r0.cp] = n.get(r0.cp, 0) + 1
@@ -810,8 +991,19 @@ class Evader:
         if prep["original"] is not None:
             stay, samples = prep["original"]
             self._exposure(stay, samples, obs, drift, e_delay, to_finish=True)
-        done = []
-        for r, rt, samples in prep["items"]:
+        done, items = [], prep["items"]
+        if (
+            len(items) > FULL * 4 and len(drift) > 1
+        ):  # 셀45-5: 후보가 많아져서, 적 위치 하나로 먼저 재고 진지마다 좋은 길 FULL 개만 끝까지 잼
+            for r, _, samples in items:
+                self._exposure(r, samples, obs, drift[1:2], e_delay)
+            n, keep = {}, []
+            for c in sorted(items, key=lambda c: c[0].key()):
+                n[c[0].cp] = n.get(c[0].cp, 0) + 1
+                if n[c[0].cp] <= FULL:
+                    keep.append(c)
+            items = sorted(keep, key=lambda c: c[0].t_arrive)
+        for r, rt, samples in items:
             self._exposure(r, samples, obs, drift, e_delay)
             done.append((r, rt))
             if r.tier == 0 and r.rank == 0:
