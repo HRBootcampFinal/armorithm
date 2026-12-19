@@ -142,6 +142,33 @@ def steady(et):
     et._drive, et._ready = _drive, _ready
 
 
+STEER_MAX, STEER_FROM = 0.3, 1.5  # 달리면서 바로잡는 핸들 세기, 이 각도(°)부터
+
+
+def keep_line(et):
+    """셀45-1: 멀리 달리는 적(R)은 달리면서 방향을 바로잡음. M3 운전은 12° 벗어날 때까지 그냥 가다가 서서 돌기 때문에, 100 m 를 달리면 중간에 섬"""
+    route = et._drive_route
+
+    def _drive_route(pos):
+        out = route(pos)
+        c = out.get_json()
+        err = et._adiff(et._bearing(pos, et.DRIVE_GOAL), et.st["heading"])
+        if c["moveWS"]["command"] != "W" or abs(err) < STEER_FROM:
+            return out
+        q, r = c["turretQE"], c["turretRF"]
+        return et._reply(
+            "W",
+            "D" if err > 0 else "A",
+            round(min(STEER_MAX, abs(err) / (et.TURN_RATE * et.TICK)), 3),
+            qe=q["command"],
+            qe_w=q["weight"],
+            rf=r["command"],
+            rf_w=r["weight"],
+        )
+
+    et._drive_route = _drive_route
+
+
 def trace(et, name):
     """/get_action 마다 한 줄: 시각, 단계, 위치, 차체, 포신, 보낸 명령"""
     act = et.app.view_functions["get_action"]
@@ -211,7 +238,7 @@ def trace(et, name):
 
 def load_enemy(name):
     """시나리오를 넣은 enemy_turret module 을 돌려줌"""
-    sc = sn.load()[name]
+    sc = sn.load_all()[name]
     (sx, sz), (gx, gz) = sc["spot"], sc["goal"]
     heading = math.degrees(math.atan2(gx - sx, gz - sz)) % 360
     yaw, pitch = sc.get("gun") or (
@@ -228,6 +255,8 @@ def load_enemy(name):
     et.PORT = int(os.environ.get("M4_ENEMY_PORT", et.PORT))
     et.BLUE_STATE_URL = f"http://127.0.0.1:{os.environ.get('M4_PORT', '5000')}/state"
     steady(et)
+    if sc["kind"] == "R":
+        keep_line(et)
     reply = et._reply
 
     def no_fire(*a, **k):
@@ -259,7 +288,7 @@ def load_enemy(name):
 
 
 if __name__ == "__main__":
-    names = sorted(sn.load())
+    names = sorted(sn.load_all())
     if len(sys.argv) < 2 or sys.argv[1] not in names:
         sys.exit(f"시나리오 이름을 주세요: {' '.join(names)}")
     et = load_enemy(sys.argv[1])

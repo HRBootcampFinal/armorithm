@@ -20,7 +20,14 @@ from tank_autonomy.decide.planning.m4 import scenario as sn
 from tank_autonomy.decide.planning.m4 import sight as si
 
 OUT = Path(__file__).resolve().parents[3] / "logs" / "M4" / "m4_5_scenarios.png"
-LABEL = {"A1": (-95, 8), "B3": (12, -14), "B5": (-5, -22)}  # 이름표끼리 겹치는 것만 옮김 (점)
+LABEL = {
+    "A1": (-110, 14),
+    "A2": (30, 48),
+    "A3": (-95, -72),
+    "A5": (-10, -62),
+    "B3": (12, -14),
+    "B5": (-5, -22),
+}  # 이름표끼리 겹치는 것만 옮김 (점)
 
 
 def main():

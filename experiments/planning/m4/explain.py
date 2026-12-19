@@ -55,11 +55,27 @@ def why(c, best):
         diff = dict(
             도착=c["t_arrive"] - best["t_arrive"],
             노출=ev.EXPOSE_W * (c["exposed_s"] - best["exposed_s"]),
-            접근=ev.NEAR_W * (c.get("closer", 0) - best["closer"]),
+            접근=ev.NEAR_W * (c.get("closer", 0) - best["closer"]) + near_s(c) - near_s(best),
+            **{
+                "부딪힐 위험": gap_s(c)
+                - gap_s(best)
+                + ev.RISKY_S * (c.get("risky", False) - best.get("risky", False)),
+                "맞을 위험": ev.RISK_W * (c["risk"] - best["risk"]),
+            },
             **{"바위에 스칠 위험": ev.RISKY_S * (bool(c.get("risky")) - bool(best.get("risky")))},
         )
         return f"밀림: 숨을 수 있지만 점수가 {c['cost_s'] - best['cost_s']:.1f} 더 나쁨 (주된 이유: {max(diff, key=diff.get)})"
     return "밀림: 조건이 비슷하고 쏠 위험이 더 큼"
+
+
+def gap_s(c):
+    """셀45-7: 장애물 옆을 좁게 지나는 벌점 (초)"""
+    return 0.0 if c.get("hull_gap") is None else ev.GAP_W * max(0.0, ev.GAP_OK - c["hull_gap"])
+
+
+def near_s(c):
+    """셀45-5: 적 옆을 가까이 지나는 벌점 (초)"""
+    return 0.0 if c.get("pass_near") is None else ev.CLOSE_W * max(0.0, ev.CLOSE - c["pass_near"])
 
 
 def switched(left, best, stuck=False):
@@ -101,7 +117,7 @@ def lines(rec, cps, verdict=None, dist=None, left=None, stuck=False):
     out.append("  3) 진지마다 길을 미리 달려 본 결과 (진지마다 가장 좋은 길 하나, 좋은 순)")
     if not old(best):
         out.append(
-            f"     점수 = 도착 + 노출 + 적에게 다가간 거리 x {ev.NEAR_W} (+ 좁은 길이면 {ev.TIGHT_S:.0f}, 바위에 스칠 수 있으면 {ev.RISKY_S:.0f}), 낮을수록 좋음"
+            f"     점수 = 도착 + 노출 + 적에게 다가간 거리 x {ev.NEAR_W} + {ev.CLOSE:.0f} m 보다 가까이 지나간 만큼 x {ev.CLOSE_W} + 쏠 확률 x {ev.RISK_W:.0f}초 + 장애물 옆이 {ev.GAP_OK:.0f} m 보다 좁은 만큼 x {ev.GAP_W:.0f} (+ 좁은 길이면 {ev.TIGHT_S:.0f}, 바위에 스칠 수 있거나 보이는 데서 서면 {ev.RISKY_S:.0f}), 낮을수록 좋음"
         )
     for c in cps:
         arr = "도착 못 함" if c["t_arrive"] is None else f"도착 {c['t_arrive']:4.1f}초"
@@ -117,9 +133,10 @@ def lines(rec, cps, verdict=None, dist=None, left=None, stuck=False):
             + (
                 ""
                 if old(best) or c["cost_s"] is None or c.get("pass_near") is None
-                else f"가는 길 최단 {c['pass_near']} m | 점수 {c['cost_s']:4.1f}{' (스칠 위험 포함)' if c.get('risky') else ''} | "
+                else f"가는 길 최단 {c['pass_near']} m | 쏠 확률 {c['risk'] * 100:3.0f}% | 점수 {c['cost_s']:4.1f}{' (스칠 위험 포함)' if c.get('risky') else ''} | "
             )
             + why(c, best)
+            + (f" | {c['note']}" if c.get("note") == "끝까지 꺾음" else "")
             + (" (다시 계산)" if c.get("again") else "")
         )
     gone = [i for i in (1, 2, 3, 4) if i not in [c["cp"] for c in cps]]
@@ -133,7 +150,7 @@ def lines(rec, cps, verdict=None, dist=None, left=None, stuck=False):
             )
         )
     kind = {
-        0: f"안 멈추고 갈 수 있고, 서면 가려지고, 적과 {ev.FAR:.0f} m 넘게 떨어진 진지",
+        0: f"걸리지 않고 갈 수 있고, 서면 가려지고, 적과 {ev.FAR:.0f} m 넘게 떨어진 진지",
         1: "숨을 수는 있지만 적과 가까운 진지 (먼 곳이 없음)",
         2: "서면 가려지지만 가는 길이 빠듯한 진지 (더 나은 곳이 없음)",
         3: "갈 수는 있지만 서면 보이는 진지 (숨을 곳이 없음)",
@@ -164,7 +181,7 @@ def recompute(J, track):
     from tank_autonomy.decide.planning.m4 import sight as si
     from tank_autonomy.decide.planning.m4.perception import Observation
 
-    D, o, sc = J["decision"], J["decision"]["obs"], sn.load()[J["scenario"]]
+    D, o, sc = J["decision"], J["decision"]["obs"], sn.load_all()[J["scenario"]]
     rows = list(csv.DictReader(open(track, encoding="utf-8-sig")))  # noqa: SIM115
     k = min(range(len(rows)), key=lambda i: abs(float(rows[i]["t"]) - D["t"]))
     r, p = rows[k], rows[max(0, k - 1)]
@@ -260,7 +277,7 @@ if __name__ == "__main__":
         )
     stamp = sys.argv[2] if len(sys.argv) > 2 else ""
     found = sorted(
-        LOGS.glob(f"m4_5_{sys.argv[1]}_evade_*{stamp}.json"), key=lambda p: p.stat().st_mtime
+        LOGS.glob(f"m4_[56]_{sys.argv[1]}_evade_*{stamp}.json"), key=lambda p: p.stat().st_mtime
     )
     if not found:
         sys.exit(f"기록이 없음: {sys.argv[1]} {stamp}")

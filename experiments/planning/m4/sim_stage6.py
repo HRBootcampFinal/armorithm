@@ -50,6 +50,8 @@ from tank_autonomy.decide.planning.m4 import turret as tr
 REPLAN_LEFT = 15.0  # 진지까지 이만큼 남으면 다시 판단 안 함 (m)
 HIT_R = 5.0  # 포탄이 떨어진 곳이 우리에게서 이 안이면 맞은 것 (m, 차체 반 길이 3.5 + 여유)
 BETTER = 4.0  # 가던 길보다 점수가 이만큼 넘게 좋아야 바꿈 (초). 작으면 이리저리 바꿈
+PUSH = 3  # 가라고 했는데 이만큼(틱) 안 움직이면 막힌 것 (부딪힌 직후면 한 틱)
+AGAIN = 2  # 같은 진지로 가는 길은 이만큼 잇달아 나아야 바꿈 (번)
 OLD = 2.0  # 이만큼까지 지난 준비는 다시 씀 (초)
 LOOK = 1  # 화면에 이만큼 연속으로 보여야 판단 (틱). 셀44-15: 본 즉시 (포탑이 계속 주시하므로 첫 장면 뒤에도 계속 보임)
 HOLD = 2.5  # 진지에 서서 지켜보는 시간 (초)
@@ -75,6 +77,8 @@ class Run6(s5.Run):
         self.obs_last = None  # 마지막으로 본 적 (안 보일 때 길을 다시 만들 때 씀)
         self.stuck_at = 0  # 길을 새로 만들게 한 정지 횟수
         self.prep_job = self.prep = None  # 발견 전 준비 (적 정보 없음)
+        self.pushing = self.bumped = 0  # 가라고 했는데 안 움직인 틱 수, 그때까지의 충돌 수
+        self.again = 0  # 같은 진지로 가는 더 나은 길이 잇달아 나온 횟수
         self.ready = None  # 마지막으로 끝난 준비 (이번 준비가 늦을 때 씀)
         self.original_risk = None  # 불리로 판정한 때, 원래 길의 쏠 확률
         self.cp = None
@@ -129,7 +133,9 @@ class Run6(s5.Run):
             },
             cmd,
         )
-        state = {k: v for k, v in state.items() if k not in ("pre", "t0")}  # 다음 틱 = 시각 0
+        state = dict(
+            {k: v for k, v in state.items() if k not in ("pre", "t0")}, late=ev.JUDGE_S
+        )  # 다음 틱 = 시각 0
         box = {"state": state, "due": self.t + d.TICK}
         org = (s5.ROUTE, d.load_places()["finish"], self.f.i)
 
@@ -174,7 +180,9 @@ class Run6(s5.Run):
                     "heading": self.heading,
                     "speed": max(0.0, self.speed),
                     "last": self.last_cmd,
+                    "late": ev.JUDGE_S,
                 },
+                obs,
             )
             if not any(r.drives_ok or r.risky for r, *_ in prep["items"]):
                 return False
@@ -263,8 +271,8 @@ class Run6(s5.Run):
             if self.cp is None:
                 print("  [판단] 갈 수 있는 진지가 없음 -> 그대로 감", flush=True)
             return False
-        better = (
-            stay is not None and b.rank <= stay.rank and b.cost_s < stay.cost_s - BETTER
+        better = stay is not None and ev.worth_switching(
+            b, stay, BETTER
         )  # 셀44-21: 훨씬 나은 길을 찾으면 바꿈
         if (
             stay is not None
@@ -277,13 +285,25 @@ class Run6(s5.Run):
                 or (stay.rank == 0 and b.cost_s >= stay.cost_s)
             )
         ):  # 가던 곳이 서면 보이는 곳이면 숨을 곳으로 바꿈 (셀44-18)
+            self.again = 0
             return False
+        if (
+            stay is not None
+            and b.cp == stay.cp
+            and stay.arrived
+            and not stay.guard_stops
+            and not stay.stops_mid
+        ):
+            self.again += 1  # 셀45-6: 같은 진지로 가는 길만 바꾸는 것은 두 번 잇달아 나을 때만 (실제 R16: 같은 1번으로 8번 바꾸며 좌우로 꺾임)
+            if self.again < AGAIN:
+                return False
+        self.again = 0
         self.cp = next(c for c in d.load_places()["checkpoints"] if c["id"] == b.cp)
         self.route_now = out["route"]
         self.stuck_at = 0
         self.f = d.Follower(
             self.route_now,
-            s5.BOXES,
+            EV.boxes,
             finish=self.cp,
             start="align" if box.get("stuck") else "drive",
             last=self.last_cmd,
@@ -371,7 +391,7 @@ class Run6(s5.Run):
             return STOP
         e = s5.enemy_state()
         if self.phase == "대기":
-            P = d.load_places()["start"]
+            P = s5.START
             if math.dist(self.pos, (P["x"], P["z"])) > 8:
                 self.hint(
                     f"우리 전차가 Start 에 없음 ({self.pos[0]:.0f}, {self.pos[1]:.0f}) -> 시뮬레이터에서 Restart"
@@ -428,13 +448,22 @@ class Run6(s5.Run):
                         flush=True,
                     )
         danger = EVADE and self.verdict is not None and self.verdict["unfavorable"]
+        # 셀45-7: 벽에 막혀 안 나아감 (가라는데 안 움직임) -> 길을 새로. 전에는 장애물 앞에서 '스스로 섰을 때'만 다시 찾아서, 부딪힌 뒤 벽을 밀며 서 있었음
+        self.pushing = (
+            self.pushing + 1
+            if self.f.phase == "drive" and self.f.prev[0] == "W" and abs(self.speed) < 1.0
+            else 0
+        )
         if (
-            EVADE
-            and self.cp is not None
-            and self.f.guard_stops > self.stuck_at
-            and self.f.phase == "align"
-            and abs(self.speed) < 1.0
+            self.cp is not None
+            and self.job is None
+            and self.pushing >= (1 if self.collisions > self.bumped else PUSH)
         ):
+            self.f.guard_stops, self.f.phase = self.stuck_at + 1, "align"
+            self.pushing, self.bumped = 0, self.collisions
+        if (
+            EVADE and self.cp is not None and self.f.guard_stops > self.stuck_at
+        ):  # 셀45-7: 서기로 한 그 틱에 바로 (전에는 다 선 뒤에만 -> 그사이 다시 출발해 벽을 밀며 3초를 잃음)
             if self.job is None:  # 장애물 앞에서 섬 -> 이 자리에서 길을 새로
                 self.think(t, e, STOP, stuck=True)
             cmd = STOP
@@ -611,7 +640,7 @@ class Run6(s5.Run):
             else None,
         }
         s5.OUT.mkdir(parents=True, exist_ok=True)
-        base = s5.OUT / f"m4_5_{s5.NAME}_{res['mode']}_{datetime.now():%m%d_%H%M%S}"
+        base = s5.OUT / f"{stage()}_{s5.NAME}_{res['mode']}_{datetime.now():%m%d_%H%M%S}"
         with open(f"{base}.json", "w", encoding="utf-8") as fp:
             json.dump(res, fp, ensure_ascii=False, indent=2)
         with open(f"{base}_track.csv", "w", encoding="utf-8-sig") as fp:
@@ -641,6 +670,11 @@ class Run6(s5.Run):
         if shots:
             print(f"      적이 발견 후 {shots[0]['t_after_seen']}초에 쏨")
         print(f"[저장] {base}.json / .png\n  Ctrl+C 로 두 서버를 끄면 됩니다", flush=True)
+
+
+def stage():
+    """기록 파일 이름 앞부분: 무작위 시작(R)은 m4_6, 나머지는 m4_5"""
+    return "m4_6" if s5.SC["kind"] == "R" else "m4_5"
 
 
 def plot(res, ours, theirs, route, path):
@@ -680,7 +714,7 @@ def plot(res, ours, theirs, route, path):
         xlim=(0, 300),
         ylim=(0, 300),
         aspect="equal",
-        title=f"M4-5 {res['scenario']} [{res['mode']}]: {'성공' if res['success'] else '실패'} - {res['reason']}",
+        title=f"{'M4-6' if res['kind'] == 'R' else 'M4-5'} {res['scenario']} [{res['mode']}]: {'성공' if res['success'] else '실패'} - {res['reason']}",
     )
     ax.legend(loc="lower left")
     fig.tight_layout()

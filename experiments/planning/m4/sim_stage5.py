@@ -36,7 +36,7 @@ ENEMY_URL = f"http://127.0.0.1:{os.environ.get('M4_ENEMY_PORT', 5100)}/state"  #
 ROUTE_NAME = "mid"
 TIME_LIMIT = 240.0
 OUT = ROOT / "logs" / "M4"
-NAME = SC = ROUTE = BOXES = SIGHT = R = None
+NAME = SC = START = ROUTE = BOXES = SIGHT = R = None
 app = Flask(__name__)
 
 
@@ -184,7 +184,7 @@ class Run:
             return stop
         e = enemy_state()
         if self.phase == "대기":
-            P = d.load_places()["start"]
+            P = START
             if math.dist(self.pos, (P["x"], P["z"])) > 8:
                 self.hint(
                     f"우리 전차가 Start 에 없음 ({self.pos[0]:.0f}, {self.pos[1]:.0f}) -> 시뮬레이터에서 Restart"
@@ -327,7 +327,7 @@ def init():
     def y(x, z):
         return round(T.height(x, z) + 2.0, 2)
 
-    P = d.load_places()["start"]
+    P = START
     (ex, ez) = SC["spot"]
     print(f"[init] M4-4 {NAME} / 우리 ({P['x']}, {P['z']}) / 적 ({ex}, {ez})", flush=True)
     return jsonify(
@@ -453,12 +453,17 @@ def other(_any):
 
 
 def setup(name):
-    global NAME, SC, ROUTE, BOXES, SIGHT, R
-    all_sc = sn.load()
+    global NAME, SC, START, ROUTE, BOXES, SIGHT, R
+    all_sc = sn.load_all()
     if name not in all_sc:
         sys.exit(f"시나리오 이름을 주세요: {' '.join(sorted(all_sc))}")
     NAME, SC, BOXES = name, all_sc[name], ob.load_boxes()[0]
-    ROUTE = d.make_route(ROUTE_NAME, boxes=BOXES)
+    if "start" in SC:  # 셀45-1: 무작위 시작 (R) -> 거기서 Finish 까지 최단 경로
+        START = {"x": SC["start"][0], "z": SC["start"][1]}
+        ROUTE = d.make_route("short", start=tuple(SC["start"]), boxes=BOXES)
+    else:
+        START = d.load_places()["start"]
+        ROUTE = d.make_route(ROUTE_NAME, boxes=BOXES)
     SIGHT = si.Sight()
     R = Run()
 

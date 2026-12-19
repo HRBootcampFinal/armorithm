@@ -58,7 +58,10 @@ def test_perception_only_gets_gun_and_position():
 def test_stops_inside_every_circle(E, cp_id, speed):
     """어느 진지든, 달리다 갈아타도 '원 안에 서서' 끝남 (진지 1 은 21 x 5 m 라 제일 까다로움)"""
     cp = next(c for c in E.places["checkpoints"] if c["id"] == cp_id)
-    start = (cp["x"] - 60, cp["z"] - 40)
+    start = (
+        max(10.0, cp["x"] - 60),
+        max(10.0, cp["z"] - 40),
+    )  # 맵 밖에서 출발하지 않게 (셀45-5: 맵 끝은 벽)
     for entry, _ in E.targets(cp):
         rt = E.route(start, d.bearing(start, (cp["x"], cp["z"])), speed, cp, entry)
         if rt is None:
@@ -337,7 +340,7 @@ def test_old_preparation_is_reused(E):
 
 
 def test_scraping_route_is_a_penalty_not_a_ban():
-    """스칠 수 있는 길은 벌점만: 노출이 16초인 길보다는 낫고, 비슷하면 안 스치는 길"""
+    """스칠 수 있는 길은 벌점만: 노출이 22초 더 긴 길보다는 낫고 (셀45-7: 여유 0 이면 8 + 16초), 비슷하면 안 스치는 길"""
     a = ev.Result(
         1,
         0,
@@ -358,7 +361,7 @@ def test_scraping_route_is_a_penalty_not_a_ban():
         near=120.0,
         min_clear=4.0,
         hull_gap=2.0,
-        exposed_s=16.0,
+        exposed_s=28.0,
     )
     c = ev.Result(
         2,
@@ -400,3 +403,37 @@ def test_explain_prints_the_verdict_line():
         )
     )
     assert "덜컹임이 가라앉으면 0.1초" in text and "불리 -> 진지로 피함" in text
+
+
+# ---------------- 셀44-22 ----------------
+def test_same_refuge_is_not_rerouted_only_to_avoid_a_scrape():
+    """실제 A4 (17:45): 도착·노출이 같은 1번 길로 벽 앞에서 바꾸다가 벽에 닿음"""
+
+    def q(cp, t, exposed, gap, soon=1.4):
+        return ev.Result(
+            cp,
+            0,
+            arrived=True,
+            t_arrive=t,
+            end_hidden=True,
+            near=120.0,
+            min_clear=3.0,
+            hull_gap=gap,
+            exposed_s=exposed,
+            soon_gap=soon,
+        )
+
+    stay = q(1, 13.2, 0.8, 0.0)
+    assert stay.risky
+    assert not ev.worth_switching(
+        q(1, 13.2, 0.8, 1.4), stay, 4.0
+    )  # 같은 진지, 바로 앞에 벽 -> 그대로
+    assert ev.worth_switching(
+        q(1, 13.2, 0.8, 1.4, 6.0), stay, 4.0
+    )  # 트인 곳이면 미리 바꿔서 나중에 안 스침
+    assert ev.worth_switching(
+        q(1, 10.0, 0.0, 0.0), q(1, 14.0, 5.0, 0.0), 4.0
+    )  # 같은 진지라도 정말 빨라지면 바꿈
+    assert ev.worth_switching(
+        q(4, 13.2, 0.8, 1.4), q(1, 13.2, 0.8, 0.0, 0.0), 4.0
+    )  # 다른 진지로는 곧 닿을 때 바꿈 (셀45-7)

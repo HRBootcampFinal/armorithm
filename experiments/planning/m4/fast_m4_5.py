@@ -149,12 +149,15 @@ def run(arg):
     ours, theirs = s5.app.test_client(), et.app.test_client()
     et.blue_state = lambda: ours.get("/state").get_json()
     s5.enemy_state = lambda: theirs.get("/state").get_json()
-    P, spot = d.load_places()["start"], s5.SC["spot"]
+    P, spot = s5.START, s5.SC["spot"]
     us, en = d.Physics(P["x"], P["z"], 0.0), d.Physics(*spot, 180.0)
     tur, pit = 180.0, 0.0
     utur, upit = us.h, 0.0  # 우리 포탑 (차체에 얹혀 돌고, 명령으로도 돎)
     ua = ea = ("STOP", 1.0, "", 0.0)
     uq = eq = ("", 0.0, "", 0.0)
+    solid = not os.environ.get(
+        "M4_GHOST"
+    )  # 셀45-7: 장애물에 닿으면 실제처럼 그 자리에서 섬 (전에는 뚫고 지나가서 충돌이 시험에 안 나옴)
 
     def two(r, a, b):
         return (r[a]["command"], r[a]["weight"], r[b]["command"], r[b]["weight"])
@@ -177,16 +180,20 @@ def run(arg):
     )
 
     def hull():
-        return d.clearance_min(
-            np.c_[
-                us.x
-                + side[:, 0] * math.sin(math.radians(us.h))
-                + side[:, 1] * math.cos(math.radians(us.h)),
-                us.z
-                + side[:, 0] * math.cos(math.radians(us.h))
-                - side[:, 1] * math.sin(math.radians(us.h)),
-            ],
-            s5.BOXES,
+        return (
+            c - 4.0
+            if (c := d.clearance_min(np.array([[us.x, us.z]]), s5.BOXES)) > 5.0
+            else d.clearance_min(
+                np.c_[
+                    us.x
+                    + side[:, 0] * math.sin(math.radians(us.h))
+                    + side[:, 1] * math.cos(math.radians(us.h)),
+                    us.z
+                    + side[:, 0] * math.cos(math.radians(us.h))
+                    - side[:, 1] * math.sin(math.radians(us.h)),
+                ],
+                s5.BOXES,
+            )
         )
 
     gap, rub = 99.0, 0.0  # 차체 네모 ~ 장애물 최소, 닿은 시간
@@ -231,29 +238,61 @@ def run(arg):
             two(e, "turretQE", "turretRF"),
         )
         nw = two(a, "turretQE", "turretRF")
-        for cu, ce, q, w, sec in ((ua, ea, eq, uq, delay), (nu, ne, nq, nw, d.TICK - delay)):
+        lag = (
+            delay if rnd is None else float(rnd.choice([0.5, 1.0, 1.5, 2.0])) * delay
+        )  # 셀45-7: 판단한 틱에는 계산한 만큼 답이 늦어져 명령이 늦게 먹음 (실제 43판: 0.10 -> 0.15 ~ 0.20초)
+        if R.decision is not None and not result.get("told"):
+            result["told"], lag = (
+                True,
+                min(0.5, lag + min(0.2, R.decision["ms"] / 1000)),
+            )  # 여러 판을 한꺼번에 돌려 부푼 계산 시간은 실제 크기(0.07 ~ 0.19초)로
+        for cu, ce, q, w, sec in ((ua, ea, eq, uq, lag), (nu, ne, nq, nw, d.TICK - lag)):
             if q is nq and e.get("fire"):  # 발사는 새 명령이 먹는 순간
                 flying.append(Shell(s5.SIGHT.T, s5.SIGHT, (en.x, en.z), tur, pit))
             if sec <= 0:
                 continue
-            for _ in range(round(sec / 0.1)):
-                h0 = us.h
-                us.run(cu, 0.1)
+            for _ in range(round(sec / 0.05)):
+                h0, was, free = us.h, (us.x, us.z, us.h), solid and hull() > 0.0
+                us.run(cu, 0.05)
+                if free and hull() <= 0.0:
+                    if us.v > 2.0:
+                        result["bumps"] = result.get("bumps", 0) + 1
+                        ours.post(
+                            "/collision",
+                            json={"objectName": "시험", "position": {"x": us.x, "y": 8, "z": us.z}},
+                        )
+                    us.x, us.z, us.v = (
+                        was[0],
+                        was[1],
+                        0.0,
+                    )  # 나아가지는 못하고, 도는 것은 벽에서 밀려나며 됨 (실제 R16 12-19)
+                    for _ in range(20):
+                        if hull() > 0.0:
+                            break
+                        o = min(s5.BOXES, key=lambda o: d.clearance((us.x, us.z), [o]))
+                        ax, az = (
+                            us.x - min(max(us.x, o.x_min), o.x_max),
+                            us.z - min(max(us.z, o.z_min), o.z_max),
+                        )
+                        n = math.hypot(ax, az) or 1.0
+                        us.x, us.z = us.x + 0.1 * ax / n, us.z + 0.1 * az / n
+                    else:
+                        us.x, us.z, us.h = was
                 for sh in list(flying):
-                    got = sh.step(0.1, us)
+                    got = sh.step(0.05, us)
                     if got:
                         flying.remove(sh)
                         theirs.post("/update_bullet", json=got)
                 utur = (
-                    utur + d.adiff(us.h, h0) + 40 * w[1] * 0.1 * {"E": 1, "Q": -1}.get(w[0], 0)
+                    utur + d.adiff(us.h, h0) + 40 * w[1] * 0.05 * {"E": 1, "Q": -1}.get(w[0], 0)
                 ) % 360
                 if R.cp is not None:
-                    scraped += 0.1 * bool(
+                    scraped += 0.05 * bool(
                         barrel.touch([(us.x, us.z)], np.array([math.radians(utur)]))[0, 0]
                     )
                     close = min(close, d.clearance((us.x, us.z), s5.BOXES))
                     g = hull()
-                    gap, rub = min(gap, g), rub + 0.1 * (g <= 0.0)
+                    gap, rub = min(gap, g), rub + 0.05 * (g <= 0.0)
                     if g <= 0.0 and not result.get("hull_at"):
                         result["hull_at"] = [round(us.x), round(us.z), round(us.h), round(us.v, 1)]
             upit = min(10.0, max(-5.0, upit + w[3] * sec * {"R": 6.0, "F": -3.5}.get(w[2], 0)))

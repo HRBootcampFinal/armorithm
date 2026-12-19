@@ -8,6 +8,7 @@ M4_FILES = (
     "m4_near_map.map",
     "m4_near_map_boxes.json",
     "m4_near_map_checkpoints.json",
+    "m4_random.json",
     "m4_scenarios.json",
     "near_map.map",
     "near_map_checkpoints.json",
