@@ -7,7 +7,7 @@
 | `common/` | 격자 지도, A\*, 경로 다듬기, 지형 고도 | `build_grid`, `astar`, `smooth_path` |
 | `m2/` | 가장 빨리 도착하는 진지 고르기 | `checkpoint.choose_fastest` |
 | `m3/` | 적 시야·노출을 고려한 진지 선택과 경로 | `duel`, `checkpoint_plan` |
-| `m4/` | 멈추지 않고 달리면서 진지로 회피 | `evade`, `drive` |
+| `m4/` | 멈추지 않고 달리면서 진지로 회피 | `evade`, `drive`, `random_start`(무작위 시작 배치) |
 
 ## A\* 사용법
 
@@ -46,6 +46,7 @@ M4 시험은 추가 패키지와 아래 맵 데이터가 모두 있어야 돌고
 | `m4_near_map.map` | `d6f2ea99bcd6f38e` |
 | `m4_near_map_boxes.json` | `819f2ee34cc4e85c` |
 | `m4_near_map_checkpoints.json` | `52de8010ac67ce1f` |
+| `m4_random.json` | `4aa8783cb0bee1cc` |
 | `m4_scenarios.json` | `e6a6deca6f0576db` |
 | `near_map.map` | `4db784db9fea5a3c` |
 | `near_map_checkpoints.json` | `00b19c889d6d2acc` |

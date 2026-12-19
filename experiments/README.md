@@ -41,5 +41,7 @@ exp -m experiments.planning.m4.fast_m4_5         # M4 전체 시나리오 (맵 �
 | 실측 | `exp experiments/sim_measure/eval/measure.py` | `exp experiments/sim_measure/enemy/enemy_stop.py` |
 
 - M3·M4는 맵 데이터가 필요하다. 목록은 [planning README](../tank_autonomy/decide/planning/README.md)에 있다.
+- M4의 `A2` 자리에는 고정 시나리오(`A1`~`A5`, `B1`~`B5`)나 무작위 시작 배치(`R1`~`R10`, `R16`~`R20`) 이름을 넣는다.
 - M4에서 적이 실제로 쏘게 하려면 적 서버 창에서 먼저 `$env:M4_FIRE=1`을 실행한다.
 - 기록은 `logs/`에 저장된다 (git 제외).
+- `fast_m4_5`는 판단에 걸린 실제 시간을 결과에 반영한다. PC가 느리거나 다른 작업과 같이 돌리면 결과가 달라질 수 있다.
