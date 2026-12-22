@@ -10,6 +10,7 @@ Notion에서 개정이 생기면 사본을 다시 복사하고, 아래 표의 �
 | [인터페이스 설계 기술서 (IDD)](idd.md) | ARM-IDD-001 | Rev.4 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a180c992b3c723b2b023a3) |
 | [소프트웨어 설계 기술서 (SDD)](sdd.md) | ARM-SDD-001 | Rev.3 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a1800aac3bdfd305c5abd9) |
 | [팀 규칙](CONTRIBUTING.md) | — | — | — | 저장소가 원본 |
+| [통합 규칙](INTEGRATION.md) | — | — | — | 저장소가 원본 |
 
 ## 읽는 순서
 
