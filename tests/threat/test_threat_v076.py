@@ -1,4 +1,4 @@
-"""위협 구역 판단 모델 v0.7.6 시험 (저장소 단독 실행용).
+"""위협 구역 판단 모델 시험 (저장소 단독 실행용). v0.7.6까지의 규칙을 확인한다.
 
 - 지형 높이맵·맵 파일 없이 돈다: 지형은 시험 안에서 만든 평지 격자(가상 값)를 쓴다.
 - 등급 개수 같은 결과 수치를 고정하지 않고, 규칙상 반드시 성립해야 하는 성질만 확인한다.
@@ -57,12 +57,14 @@ def lv(g, x, z):
 
 
 class TestConfig(unittest.TestCase):
-    def test_default_is_v076(self):
-        self.assertEqual(CFG["param_version"], "0.7.6")
-        self.assertEqual(CFG["zones"]["tilt_slope_method"], "plane_fit")
-        self.assertTrue(CFG["zones"]["physics_unknown_keeps_lower_bound"])
+    def test_v076_file_kept(self):
+        path = os.path.join(os.path.dirname(config.DEFAULT_PATH), "risk_engine_v0.7.6.json")
+        cfg = config.load(path)
+        self.assertEqual(cfg["param_version"], "0.7.6")
+        self.assertEqual(cfg["zones"]["tilt_slope_method"], "plane_fit")
+        self.assertTrue(cfg["zones"]["physics_unknown_keeps_lower_bound"])
         # 원본(CRLF) sha256 71b5ee24…와 같은 내용. 저장소는 줄바꿈을 LF로 바꾸므로 줄바꿈을 LF로 맞춘 뒤의 해시로 비교한다.
-        with open(config.DEFAULT_PATH, "rb") as fh:
+        with open(path, "rb") as fh:
             body = fh.read().replace(b"\r\n", b"\n")
         self.assertTrue(hashlib.sha256(body).hexdigest().startswith("0f6367d298adce491262"))
 
