@@ -46,8 +46,9 @@ uv run --with-requirements requirements.txt python -m unittest discover -s tests
 
 ## 데이터
 
-미리 계산한 값(`results/risk_map/cache/`)은 git에 올리지 않는다. 없으면 처음 실행할 때 계산하므로 느리다.
-`scripts/build_risk_map_cache.py`로 미리 만들 수 있다.
+`results/risk_map/cache/`에 앵커 1,211개를 미리 계산한 값이 있어 처음 실행부터 바로 쓴다.
+엔진이나 설정을 바꾸면 다시 만들어야 한다: `scripts/build_risk_map_cache.py`
+그 밖의 실행 결과(`results/`)는 git에 올리지 않는다.
 
 ## 받는 데이터 (`c104.risk_map/1`, 초안)
 
