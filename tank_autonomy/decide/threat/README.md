@@ -4,8 +4,8 @@ C1.04 위험 판단 중 **위협 구역 판단 모델**이다. 적 트랙(위치
 
 | 항목 | 값 |
 |---|---|
-| 버전 | **v0.7.6** (`config/threat/risk_engine_v0.7.6.json`, `param_version` "0.7.6". 원본 파일 sha256 `71b5ee24…`, 저장소는 줄바꿈이 LF라 LF 기준 `0f6367d2…`) |
-| 상태 | 동결. 인식팀 연동 전 기준 버전 |
+| 버전 | **v0.7.7** (`config/threat/risk_engine_v0.7.7.json`, `param_version` "0.7.7". 원본 파일 sha256 `d1e98977…`, 저장소는 줄바꿈이 LF라 LF 기준 `c0da61ec…`). v0.7.6 설정 파일도 남겨 두었고, 그 파일로 읽으면 옛 동작이 된다 |
+| 상태 | 인식팀 연동 전 기준 버전. v0.7.7의 장애물 격자·경계 처리 방식은 시험값 |
 | 입력 | 아군 `/info`·`/get_action`, `/update_obstacle` 장애물 상자, 인식 트랙 묶음 |
 | 출력 | `ThreatGrid`: 2 m 칸마다 등급, 하한·상한, 원인 트랙, 사유, 트랙별 레이어 |
 | 실제 인식팀 연동 | **미연동**. 지금까지 결과는 모두 가짜(mock)·합성 트랙으로 만들었다 |
@@ -21,16 +21,18 @@ C1.04 위험 판단 중 **위협 구역 판단 모델**이다. 적 트랙(위치
 | 등급 (코드) | 뜻 | 조건 |
 |---|---|---|
 | **L1** (3) | 지금 포구가 향한 좁은 부채꼴 | 보임 + 사거리 원 안 + 탄도상 맞힐 수 있음 + \|방위차\| ≤ α, α = `l1_k_sigma`(2) × σθ + `base_dispersion_deg`(0) |
-| **L2** (2) | 2초 안에 포탑을 돌려 겨눌 수 있는 범위 (L1 제외) | 위 조건 + \|방위차\| ≤ 선회율 40 °/s × 2 s = 80° |
+| **L2** (2) | 1.5초 안에 포탑을 돌려 겨눌 수 있는 범위 (L1 제외) | 위 조건 + \|방위차\| ≤ 선회율 40 °/s × 1.5 s = 60° |
 | **L3** (1) | 적에게 보이고 사거리 원 안 (L1·L2 제외) | 적 시점 가시선 + 190 m 안 + 사거리 원 안 |
 | NONE (0) | 알려진 트랙 기준 위협 근거 없음 | 가려짐, 190 m 밖, 사거리 원 밖, 트랙 없음 |
-| J_HOLD (4) | 입력 문제로 판단 보류 | 트랙 LOST·STALE·FROZEN, 포구 방위 없음, 지형 미수신, 경사 계산 실패 |
-| J_NOT_CONFIGURED (5) | 설정값 null로 판정 불가 | 기본 v0.7.6 설정에서는 나오지 않음 |
+| J_HOLD (4) | 입력 문제로 판단 보류 | 트랙 LOST·STALE·FROZEN, 포구 방위 없음, 지형 미수신, 경사 계산 실패. 장애물 경계에서 가시 여부를 확정할 수 없어 등급이 갈리는 칸 |
+| J_NOT_CONFIGURED (5) | 설정값 null로 판정 불가 | 기본 v0.7.7 설정에서는 나오지 않음 |
 
 - 보류 칸은 `lower`(적어도 이 등급)와 `upper`(최악 이 등급)를 함께 본다.
 - 사거리 원 반지름 = 고저각 한계(−5°~+10°, 적 주변 지형 경사만큼 넓힘) 안에서 맞힐 수 있는 가장 먼 칸까지의 거리. 190 m는 가시선 계산 상한이지 실측 사거리가 아니다.
 - 적 주변 경사(v0.7.6): 적 중심 반경 3.5 m 지형 칸에 평면을 맞춘 경사. 실패하면 0°로 두지 않고 J_HOLD.
 - **원거리 모래시계**: 아군-적 거리 ≥ 150 m이고 아군이 적 포탑 원(반지름 1.34 m)의 두 접선 사이(정면·후면)에 있을 때만 포구 앞뒤 양방향으로 판정한다. 그 밖(150 m 미만, 측면, 아군 위치 모름)은 포구 한 방향.
+- 얇은 장애물(v0.7.7): 칸 중심 사이에 놓여 칸이 0개가 되는 축만 한 칸으로 보완한다.
+- 장애물 경계(v0.7.7): 적→칸 중심 선분을 장애물 상자와 연속 좌표로 대조한다. 상자 가장자리에서 0.71 m 안쪽이면 보임·안 보임 두 가정으로 계산하고, 등급이 갈리면 J_HOLD.
 - 시나리오는 1:1이다. 트랙이 2개 이상 들어오면 엔진은 별개 적으로 보고 칸마다 최댓값으로 합친다. 같은 적을 서로 다른 ID로 보내지 않도록 인식팀과 합의가 필요하다.
 
 ## 사용법
@@ -40,7 +42,7 @@ from tank_autonomy.decide.threat import config
 from tank_autonomy.decide.threat.inputs import InputReceiver, Msg
 from tank_autonomy.decide.threat.zones import compute_threat
 
-cfg = config.load()                       # config/threat/risk_engine_v0.7.6.json
+cfg = config.load()                       # config/threat/risk_engine_v0.7.7.json
 rx = InputReceiver(cfg)                   # 기본값 use_local_terrain=True: 로컬 높이맵 + 장애물 상자로 지형을 만듦
 
 rx.process(Msg("init", init_body, t_recv))            # /init
@@ -91,8 +93,9 @@ tank_autonomy/decide/threat/
     threat.py           compute_threat → ThreatGrid (L1·L2·L3)
     los.py              가시선, 탄도, 경사
     map_id.py           장애물 상자로 맵 식별 → 장애물 보정값
+    boundary.py         장애물 상자와 시선의 연속 좌표 대조 (v0.7.7)
     escape.py           근거리 피신 안전지대 (참고용)
-config/threat/risk_engine_v0.7.6.json   설정 (값마다 _basis에 근거·상태 기록)
+config/threat/risk_engine_v0.7.7.json   설정 (값마다 _basis에 근거·상태 기록)
 tests/threat/                           시험
 ```
 
@@ -120,6 +123,7 @@ uv run python -m unittest discover -s tests/threat -t .
 ```
 
 - `test_threat_v076.py`: 등급 규칙, 보류 조건, 원거리 모래시계, 관찰자 원칙 (평지 가상 지형, 데이터 파일 불필요)
+- `test_threat_v077.py`: 얇은 장애물 보완, 장애물 경계 J_HOLD, L2 1.5 s, v0.7.6 설정의 옛 동작
 - `test_risk_inputs.py`, `test_mode_quality.py`: 입력 어댑터·품질 판정 (높이맵 시험 1개는 파일이 없으면 건너뜀)
 
 ## 알려진 한계
