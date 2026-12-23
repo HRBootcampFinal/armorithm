@@ -1,0 +1,488 @@
+{
+ "schema": "c104.handover_manifest/1",
+ "created": "2026-12-16",
+ "root": "attachments",
+ "note": "팀원 전달 원본 목록. 원본은 수정하지 않는다. 시험(test_v10_*)이 이 해시와 비교한다.",
+ "files": [
+  {
+   "path": "attachments/predictor_model.zip",
+   "size": 128238,
+   "mtime": "2026-12-16T15:04:46",
+   "sha256": "97f4ec1a25c29caef2802a723d2e5aa421cb9c3043184d9debe890d190def277"
+  },
+  {
+   "path": "attachments/tank_server.zip",
+   "size": 2656845,
+   "mtime": "2026-12-16T15:04:46",
+   "sha256": "b1e4e17c4c53f79834239775e1b39cf7e86e749ca1580e612344a10eca2f4151"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/C1.03_적추적_출력명세.md",
+   "size": 5493,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "402db3e22f698b447c1515b1e61c64a4bad1c83413dc7980305a9b32c6022808"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/area.py",
+   "size": 149,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "99de3eb5a71b639017303927b6d53e74e1adb9b5e684016d0a0e21022e45e28e"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/enemy_track.py",
+   "size": 16222,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "6fe17295054e0482f24434f2d3d955f1bb47cdcebb8202edbc76ef139ac8dfa3"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/particle_predictor.py",
+   "size": 11911,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "d483a5a2fbeeb95049ac0bfde2b1cfe57e913dc6490b60bbc0e43fc18ed15e39"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/근거_평가결과/compare_plot.png",
+   "size": 119119,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "3dbad6f0a94fdb22d84cdfc7e83a638a56059c03807f34822688c4d644a83614"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/근거_평가결과/compare_table.md",
+   "size": 1565,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "a270acdcf4cca2f8c355b54603bb57b2fe87252d2bf622bf75c7ce9f91a5f52d"
+  },
+  {
+   "path": "attachments/predictor_model/predictor_model/근거_평가결과/인식오차_시험.md",
+   "size": 1640,
+   "mtime": "2026-12-16T15:05:27",
+   "sha256": "feb416bd2e071d9f4b658f12e4441db523f53cf053566717fba095326b744032"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/README.md",
+   "size": 7010,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "8970caaebcacb4c1c5945db7e11dc7edb3c407fea2e8c4d545fbe37dbc1efc12"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/area.py",
+   "size": 282,
+   "mtime": "2026-12-16T15:05:34",
+   "sha256": "979070ed08aa1aabeae14ded5cc7e76a5001bf560de7f877b8d8cdd9e543b0eb"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/enemy_scenarios.py",
+   "size": 71834,
+   "mtime": "2026-12-16T15:05:34",
+   "sha256": "bf33fb714036b1e6b056b2c6b2701e82e3ebc055bae5f8e210d96e068b47f964"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/kalman_predictor.py",
+   "size": 10456,
+   "mtime": "2026-12-16T15:05:34",
+   "sha256": "6d111122192f007a02de4b23d50a915d6fba350fbfc956a329fe09f77e028e22"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/longdist.map",
+   "size": 47391,
+   "mtime": "2026-12-16T15:05:34",
+   "sha256": "8c27d3474497eb957473a4c02bddaac379cc78c9586295a0890b69a426e40299"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/particle_predictor.py",
+   "size": 8130,
+   "mtime": "2026-12-16T15:05:34",
+   "sha256": "9343ba67abcaefd90079ff9161a1ab37a16923d42376700be6b1e9014fd89b4b"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/server_close_aim.py",
+   "size": 287,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "d16ece8ae1716b36240d91173045acf40581bc6f8d22e8b3ea986f707e52af9d"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/server_close_noaim.py",
+   "size": 291,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "760530937a47f2135a920e09c7d112d7cd0a507ed1719bb999589e50fbdcb67a"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/server_far.py",
+   "size": 275,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "c82b3b8e21a384f2bc42ac25152c4ffb8fd77340b4c4c4d4bd71b5830c841829"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/shortdist.map",
+   "size": 20866,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "d5d0f3f2730e2c3053b1b4965ddaedfcad07594b80326cf6aae5bcc3eccc2a04"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/terrain.py",
+   "size": 3531,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "72fd54563ae42dd7ac56924ce9627cca4d543d9569c2ee763925e8fad17374c2"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/dem/dem.asc",
+   "size": 1663042,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "70490efb1f89febbf6573593225b8a9f84d1252d74eaebb2f0178cc2bbe4ba24"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/dem/dem_preview.png",
+   "size": 1133063,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "86d2a8a78342c0b07e82cbedd58fc20adac58555da1afa9df6a1a96951d17c56"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/dem/info.txt",
+   "size": 403,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "82b07c0e81e189ffc891598313e0cb5c3c7bebbd34d65ecaa98dc3cbec836eb0"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/figures/far_coverage_before_after.png",
+   "size": 264338,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "973fd7e29035006f2ec0a37eb16bf67053bc02dccbfab9a233c7c9f3415f3faa"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/figures/far_dem_before_after.png",
+   "size": 547225,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "b7326bf09719126e5e4e154cb35288ee9e2672ef84e065ad418b66766f5ef2ca"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/figures/far_ridge_allowed.png",
+   "size": 133976,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "18ce0f5d3d89fff1fb09ecb1eb4b697e9833bea13f5707d24d70d8b3efd7738d"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_140720/first_info.json",
+   "size": 1569,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "9ee2ed8db111425410c79e6ebcf103fa1b626279e0f61b12ed29248aeaa56eb2"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_140720/observations.csv",
+   "size": 683,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "71107f2ecd0b76b1911b0ed3557a18785c9ae2d8906a86c22a58a296af006b2e"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_140720/predictions.csv",
+   "size": 10359,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "b857ac1cd9eaee0bfac8c767c1bd77e50e7df1b6417feb49264ca068213fc1fd"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_140720/predictions_particle.csv",
+   "size": 10162,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "68476899b7dcedbdb849c2e5ab15c0a2d9b6453f5aeeb1b14e11a3c1b4bd5005"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_140720/truth.csv",
+   "size": 44649,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "95bf958568e24cb47fedd7c476c72f899bef61f7e6975acdd33c87bc274047b6"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141021/first_info.json",
+   "size": 1561,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "cf2960569ac31769718035fbdf08d63988c0b2f6edd444f75cea71bf85217fd5"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141021/observations.csv",
+   "size": 37,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "dc454d30f03bc6a710414fb883ecb896349b5dc78cb92eee136660e7807896bf"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141021/predictions.csv",
+   "size": 62,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "2469e785d1f005bac51569ebb22c0f7d41eb7cbd18b76beecc9dc40c8513f493"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141021/predictions_particle.csv",
+   "size": 62,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "2469e785d1f005bac51569ebb22c0f7d41eb7cbd18b76beecc9dc40c8513f493"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141021/truth.csv",
+   "size": 5262,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "2ef056ae88ea65f2a4dca5ccb9153745573738a5d5af91a1f67897d8346fbb4d"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141132/first_info.json",
+   "size": 1576,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "0435f1491110d63f4ced9c6edb65080d3777fab35394361f9c7dd9676ed2a79e"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141132/observations.csv",
+   "size": 399,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "60a68e4e1ff8b25c2383c5ba561a94b2b6cb604ac90992454d83dd5866b49db1"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141132/predictions.csv",
+   "size": 5886,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "e283162b6b81a8f936ffbc3cbb15e6874f79b17bd1e7b8490b434f4cb289326b"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141132/predictions_particle.csv",
+   "size": 5796,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "b4105c068a11fbb2ee0cbbd6eaf62c85bc701279a23024126accab9dc2ebde1a"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_141132/truth.csv",
+   "size": 29587,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "1d20538c374f4fb9f11712d9bc24bf5955d2fd7f0953ddc07559e7fe86a24f7f"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_144142/first_info.json",
+   "size": 1559,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "e19f1fec0cae8d5193c9e22bc9335e9398c227e4853eb38503a9d9117e0c2b3e"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_144142/observations.csv",
+   "size": 485,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "0e5e4495124ca6673fb9d05572653a7f6a50fbd3586643dd9bb3438646c3e8dc"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_144142/predictions.csv",
+   "size": 7230,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "7257ee2d7253db370c65698376c47ed769169f8c00eb7623fb099cbea7a76343"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_144142/predictions_particle.csv",
+   "size": 7094,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "d21183f5950daa5217bfcfc8a6b4c79b84a4cc6c0664c831e18704057fa4c0f2"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_aim_20261216_144142/truth.csv",
+   "size": 35014,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "ad68bae0c05113a9d825189e2fcbfbf9f2b4c1e6ec326fdd2079de4356374749"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141334/first_info.json",
+   "size": 1553,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "f271cbf3c21f052a960d15a0fddb4951109243f4bcae412fb61ffa4fe954fb10"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141334/observations.csv",
+   "size": 199,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "effab09b0e3d7ed8f686000716a046219212032c9b2532ce39f7ef80e840733f"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141334/predictions.csv",
+   "size": 2638,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "6caaa06cb7a68a3bca36a3c4fc3e46a2ad87063eaa82a46aff261fe97819b932"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141334/predictions_particle.csv",
+   "size": 2623,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "0c0c8b40a6ebe2c23b3c09c9508ade328ba17ade079a041b9aca366a354962af"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141334/truth.csv",
+   "size": 13409,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "8c752278a6430ec1f3bd5d19146ca052f490693dac11220c64190f9cc68c4282"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141838/first_info.json",
+   "size": 1545,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "ccf51973407a32c5994af44adac4261e219735d5053050cf251376bd4e797c64"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141838/observations.csv",
+   "size": 2140,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "07fd6dc0c7982fd632ba619ea50b47f41c8ec79cf0c4daada88127f9e8e1b7fc"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141838/predictions.csv",
+   "size": 34007,
+   "mtime": "2026-12-16T15:05:35",
+   "sha256": "45eb1709aa9dd890d98490fdc459a7e05c269f8d060769610a4fd452fe120271"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141838/predictions_particle.csv",
+   "size": 33356,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "947cce64bfdb838c23fbf66254a410c51738a6ee18b659820d8bf75e0c21afe7"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_141838/truth.csv",
+   "size": 146837,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "e9aa0e9061282b7e579ee6e17aba57655f3cefa83ef3a9329507c72fb7bf0b95"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_144411/first_info.json",
+   "size": 1548,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "b08a5e7522b0397fabaddd78912014a9aa24415aa0546be0349e8f0c87ba4447"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_144411/observations.csv",
+   "size": 392,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "f50caffd17a4f525e5bae868cb7eebcfdd2b24acf2033ce6bc685138a52854b0"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_144411/predictions.csv",
+   "size": 5842,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "ffd489f60d25861a5547e9177aa3697c586e24fd52882c087857ed136056f76b"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_144411/predictions_particle.csv",
+   "size": 5747,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "a019c59a2c26c7119d6a7bdc30bcbf912c88db433647d8ccc9f44a2fff2e428d"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/close_noaim_20261216_144411/truth.csv",
+   "size": 29037,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "ef512d86734a4ca7ef4b45e062d947326bd30e79a455e13d60e6be59109db642"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_142806/first_info.json",
+   "size": 1576,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "4f7cf4620fb017bc3014553ede0375e0e409a64defb3bcb9d462190166e7266b"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_142806/observations.csv",
+   "size": 1212,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "8a2ae0c3f0807474afb33f1de80164862c0a6d53736585b52a9bbaf688833f58"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_142806/predictions.csv",
+   "size": 19183,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "56f70c6da17319619c53d7003172ab50960959fc772ae8a85a7118a43df81846"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_142806/predictions_particle.csv",
+   "size": 18531,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "00e6cc76e1ec5ae5828bf04b00e80488fb7543a8273dfe5df2026e330e5cef30"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_142806/truth.csv",
+   "size": 73692,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "54cd65622482961e5ab374290bc5e803d6f7be2d8811ee55c0e81feadd803cbf"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143306/first_info.json",
+   "size": 1565,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "2a72ff5460d4fd60e225ad72c19500e32fe645dd0a4c5c9c68eb855c97faa2ba"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143306/observations.csv",
+   "size": 512,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "50983e989217e58a45803653c6165460427f1b579a0284a1f80e6d681300ea1c"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143306/predictions.csv",
+   "size": 7796,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "6715ea2642b97df16ea1a005d68aeb0d3ab7b62285479df4f122338b52956b3f"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143306/predictions_particle.csv",
+   "size": 7597,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "746935dbc6739fb32bf86ca815e11e12de00c8ae87c71fe38ddf37f1a6fcad16"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143306/truth.csv",
+   "size": 33975,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "2425ebd62fe3be66a1133b043d6050a1b058dca2820fd3405d1cba080babae45"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143621/first_info.json",
+   "size": 1541,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "9db19fa38d089b9950508751c44a07c68c87e21e2ee21c5b23797f2f4690d866"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143621/observations.csv",
+   "size": 892,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "ad5591f2b32626d55d09005f3e8bc0cecd4ad04550cf80bcc949e55412c4f6bf"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143621/predictions.csv",
+   "size": 13877,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "1778e7aeeae75db7b906a66fb2afe0d268613c5ed9090496d118c2d258dddde4"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143621/predictions_particle.csv",
+   "size": 13433,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "2b6df8f60ed2d6392affd2365fc2bf00c45cb1b14404f25dddd87d8b84387abf"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/logs/far_20261216_143621/truth.csv",
+   "size": 56252,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "3b6c49f27f4f7aec450d04d6beaad9d0939266662299f6e3d7e5564fdcd270c4"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/__pycache__/area.cpython-310.pyc",
+   "size": 263,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "80b22598afd5326a7b389aeefc8252c6b0d1dd46022c2bc95b81b4e8788b0220"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/__pycache__/kalman_predictor.cpython-310.pyc",
+   "size": 8740,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "0fb49c31d3bc2a4416033142591d129fd92bf358b0069d3a724a2152ac64a8d3"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/__pycache__/particle_predictor.cpython-310.pyc",
+   "size": 7636,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "888fd103aa34f4b2bfe9af536f8cbfc3671c65bc34c43335c6f48b5d5f2e596b"
+  },
+  {
+   "path": "attachments/tank_server/tank_server/__pycache__/terrain.cpython-310.pyc",
+   "size": 4356,
+   "mtime": "2026-12-16T15:05:36",
+   "sha256": "3a0183ef17145821711a0e2c2898305f8ccd9bd4b0ba1c73cb109da8beb1cd13"
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+# 시험에 쓰는 주행 기록은 올리고, 계산 결과는 올리지 않는다
+!logs/
+!logs/**
+results/
+!verification/**/results/
+!verification/**/results/*.npy
+__pycache__/
