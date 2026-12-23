@@ -13,6 +13,7 @@
 | `tank_autonomy/sense/perception/` | ① 인지: F1 탐지 · F2 포구 방향 · F3 거리·위치 |
 | `tank_autonomy/sense/tracking/` | ① 인지: F6 적 이동 추적 · 재출현 예측 |
 | `tank_autonomy/decide/threat/` | ② 판단: F4 위협 판단 · F5 위험 구역·탄착 지점 |
+| `tank_autonomy/decide/threat/far_risk_map/` | ② 판단: F5 원거리 위험도 지도. [README](tank_autonomy/decide/threat/far_risk_map/README.md) |
 | `tank_autonomy/decide/planning/` | ② 판단: F7 은폐·엄폐 위치 · 경로 계획 |
 | `tank_autonomy/decide/behavior/` | ② 판단: 행동 선택 상태 기계 |
 | `tank_autonomy/act/maneuver/` | ③ 행동: F8 전술 기동 · 선조준 |
