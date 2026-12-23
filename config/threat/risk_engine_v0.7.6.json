@@ -1,0 +1,208 @@
+{
+ "config_schema": "c104.risk_engine.config/1",
+ "param_version": "0.7.6",
+ "_note": "null = 정해지지 않음 → 그 판정을 하지 않음. '_basis' 키는 값의 근거 기록용이며 코드가 읽지 않는다.",
+ "session": {
+  "reset_confirm_n": 3,
+  "reset_time_max_s": 2.0,
+  "max_sim_ahead_s": 2.0,
+  "_basis": "R4 숫자는 v3.1 [잠정 채택]. max_sim_ahead_s는 R6(이전 에피소드 메시지 차단) [제안]: 수신 시각 진행보다 sim_time이 이만큼 넘게 앞서면 다른 에피소드 메시지로 본다 (시간 비 1.0003 실측)"
+ },
+ "freshness": {
+  "own_stale_after_s": 1.5,
+  "track_stale_after_s": 1.5,
+  "_basis": "/info 주기 약 0.51 s × 3 [잠정 채택]. 판단 시각(마지막 수용 /info time) − 값의 생성 시각"
+ },
+ "bounds": {
+  "x_min": 0.0,
+  "x_max": 300.0,
+  "z_min": 0.0,
+  "z_max": 300.0,
+  "y_range": null,
+  "_basis": "맵 300 × 300 m (Terrain06). y는 V-17 이상값 때문에 [미정]"
+ },
+ "perception": {
+  "min_confidence": null,
+  "_basis": "E11 하한 [미정]. null이면 Q_LOW_CONF 판정 안 함"
+ },
+ "input": {
+  "mode": "simulation",
+  "action_stale_after_s": 1.5,
+  "speed_min_dt_s": 0.3,
+  "freeze": {
+   "info_pos_repeat_n": 2,
+   "cross_info_n": 2,
+   "pos_tol_m": 0.05,
+   "turret_tol_deg": 0.5,
+   "action_identical_max_s": 3.5,
+   "track_obs_repeat_n": 2,
+   "move_min_weight": 0.2,
+   "move_settle_s": 1.0,
+   "brake_decel_max_m_s2": 30.2,
+   "start_tol_m": 5.0,
+   "pitch_limit_margin_deg": 1.0,
+   "slope_window_m": 4.0,
+   "_basis": "[시뮬레이터 실측] simulation 3개 실행 995프레임에서 /info playerPos가 연속 두 프레임 같은 경우 0회(정지 중에도 물리 떨림) → info_pos_repeat_n 2. /get_action 값(0.01 반올림)이 정지 중 같은 값으로 이어진 최대 6회·3.0 s(12개 실행 약 2,300건) → action_identical_max_s 3.5 (관측 최대 3.004 s + 여유 0.5 s. 이 시간 안의 정지·멈춤 구분은 F5 명령 일치 확인이 맡는다: 선회·이동 명령을 보냈는데 값이 그대로면 즉시 FROZEN). 교차 확인 허용치 pos_tol_m·turret_tol_deg는 /get_action 반올림 0.01과 /info·/get_action 시차(최대 약 0.5 s)를 고려한 [잠정]. versus 모드의 정지 중 떨림은 [미확인](A-15) move_min_weight·move_settle_s는 F5 이동 확인 조건 [잠정]: 가속 2.4×weight m/s²(v6 실측)이면 weight 0.2·1 s 뒤 속도 약 0.5 m/s, 0.5 s 간격 위치 변화 약 0.24 m > pos_tol_m. brake_decel_max_m_s2: simulation 실측 최대 감속 30.19 m/s² (m6_flat1, 17.6→2.4 m/s in 0.50 s) → F7. start_tol_m: /init blStart와 실제 출현 위치 차이 허용 [잠정] (실측 로그는 x·z 일치) → F6. pitch_limit_margin_deg·slope_window_m: F5 고저 확인용. 차체 기울기 상한을 지형 격자의 반경 4 m(차체 길이 약 7 m의 절반) 안 최대 경사로 잡는다 [잠정]."
+  },
+  "_basis": "mode: simulation | versus | null. null이면 아군 필드 전부 Q_NOT_AVAILABLE(판단 보류). 가용표는 src/risk_engine/inputs/availability.py. versus 근거: 팀 B안 검증 문서 3-4(2026-12-10). action_stale_after_s는 /get_action 주기 약 0.5 s × 3 [잠정]. speed_min_dt_s: versus 속도 계산(위치 0.01 m 반올림)의 최소 간격 [잠정]"
+ },
+ "turret_local": {
+  "yaw_rate_deg_s_per_weight": 40.0,
+  "pitch_rate_deg_s": 5.0,
+  "pitch_min_deg": -5.0,
+  "pitch_max_deg": 10.0,
+  "pitch_limits_frame": "hull",
+  "_basis": "[시뮬레이터 실측] 2026-12-15 Tank Challenge 2.3.10.1, verification/v6_measure. 선회 40.00×weight °/s (m6_flat1, weight 1.0·0.5·0.25). 고저 5.0×weight °/s (m6_flat1; 이전 5.3). 고저각 한계는 차체 기준 −5°~+10° (m6_flat1·m6_slope1·m6_slope2). /info playerTurretY는 월드 고각이라 차체 기울기만큼 방위에 따라 달라진다(기울기 8.8°에서 상한 1.2~18.8°). pitch_rate_deg_s는 weight 1.0 값. 인식팀 O07 값을 받으면 그 값을 쓴다"
+ },
+ "terrain_local": {
+  "heightmap": "verification/v5_terrain_range/results/hm_Terrain006_raw.npy",
+  "heightmap_size_m": 300.0,
+  "height_scale_m": 600.0,
+  "cell_m": 1.0,
+  "_basis": "A-09. 인식팀 V01 격자를 받기 전 대안. 장애물은 /update_obstacle 상자를 씀"
+ },
+ "own_vehicle": {
+  "reload_s": 6.01,
+  "max_speed_fwd_m_s_per_weight": 19.44,
+  "max_speed_rev_m_s": 8.3,
+  "accel_fwd_m_s2_per_weight": 2.4,
+  "ammo": null,
+  "health_drop_on_hit": null,
+  "_basis": "[시뮬레이터 실측] 2026-12-15, verification/v6_measure. 재장전 6.006±0.018 s (m6_fire1, 15간격, 비행 시간 보정). 전진 최고 19.44 m/s(W 1.0, m6_drive1)·9.72 m/s(W 0.5, m6_drive05) → 19.44×weight. 후진 S 1.0 8.3 m/s (m6_flat1). ammo null: 215 s 동안 약 36발(보고 확인 19발) 쏘는 동안 멈추지 않음 → 상한 미확인. health_drop_on_hit null = 불필요: 평가는 한 번이라도 맞으면 실패이므로 피격 여부만 쓴다(versus: 적 탄 /update_bullet hit == \"blue\"). 체력 필드는 두 모드 모두 Q_NOT_AVAILABLE (M-26). 단위 m, s"
+ },
+ "zones": {
+  "cell_m": 2.0,
+  "max_range_m": 190.0,
+  "eye_height_m": 2.7,
+  "target_height_m": 1.5,
+  "los_step_m": 0.5,
+  "obstacle_offset_x_m": 2.5,
+  "obstacle_offset_by_map": {
+   "match_tol_m": 0.5,
+   "maps": {
+    "shortdist": {
+     "file": "shortdist.map",
+     "sha256": "d5d0f3f2730e2c3053b1b4965ddaedfcad07594b80326cf6aae5bcc3eccc2a04",
+     "offset_x_m": 0.0
+    },
+    "longdist": {
+     "file": "longdist.map",
+     "sha256": "8c27d3474497eb957473a4c02bddaac379cc78c9586295a0890b69a426e40299",
+     "offset_x_m": 2.5
+    },
+    "shortdist2": {
+     "file": "shortdist2.map",
+     "sha256": "1ff2fa5806894dbb9b9fdf0b09660daf0035c58922712d88374aa5bdfb3ff7e7",
+     "offset_x_m": null,
+     "box_reference": {
+      "file": "config/maps/shortdist2_boxes_ref.json",
+      "sha256": "0dc4c1c82751311bc5806b985361ecc47a9849f61bf73eab076f1e27da84fbb0"
+     }
+    }
+   }
+  },
+  "l1_k_sigma": 2.0,
+  "base_dispersion_deg": 0.0,
+  "l2_horizon_s": 2.0,
+  "l2_max_weight": 1.0,
+  "muzzle_speed_m_s": 57.9,
+  "gravity_m_s2": 9.81,
+  "tilt_slope_radius_m": 4.0,
+  "far_muzzle_bidirectional_min_dist_m": 150.0,
+  "far_muzzle_ambiguity_turret_radius_m": 1.34,
+  "l3_range_mode": "max_reach",
+  "tilt_slope_method": "plane_fit",
+  "tilt_plane_radius_m": 3.5,
+  "physics_unknown_keeps_lower_bound": true,
+  "escape": {
+   "escape_time_limit_s": 15.0,
+   "safe_hold_s": 2.0,
+   "vmax_m_s_per_weight": 19.44,
+   "accel_m_s2_per_weight": 2.4,
+   "max_weight": 1.0,
+   "path_max_slope_deg": null,
+   "route_step_m": 0.5,
+   "max_candidates": 20,
+   "_status": {
+    "escape_time_limit_s": "시험값",
+    "safe_hold_s": "시험값",
+    "vmax_m_s_per_weight": "실측",
+    "accel_m_s2_per_weight": "실측",
+    "max_weight": "확정",
+    "path_max_slope_deg": "미정",
+    "route_step_m": "시험값",
+    "max_candidates": "시험값"
+   },
+   "_basis": {
+    "escape_time_limit_s": "평가 기준 config/evaluation.json near.escape_time_limit_s와 같은 값 (적 포탑 180° 선회 4.5 s + 재장전 6 s 두 번 안쪽)",
+    "safe_hold_s": "평가 기준 near.safe_hold_s와 같은 값",
+    "vmax_m_s_per_weight": "[시뮬레이터 실측] v6 전진 최고 속도 19.44 × weight m/s",
+    "accel_m_s2_per_weight": "[시뮬레이터 실측] v6 가속 약 2.4 × weight m/s²",
+    "max_weight": "작업 지시: weight는 최대 1.0",
+    "path_max_slope_deg": "[미확인] 전차가 오를 수 있는 최대 경사 미측정 → 직선 경로 경사 확인 안 함 (장애물만 확인)",
+    "route_step_m": "직선 경로 표본 간격 (지형 격자 1 m의 절반)",
+    "max_candidates": "보고용 후보 수 상한 (안전 칸 마스크는 전부 냄)"
+   },
+   "_purpose": {
+    "escape_time_limit_s": "안전 후보 도달 시간 한계",
+    "safe_hold_s": "안전 유지 시간 (L2 horizon과 비교해 경고)",
+    "route_step_m": "경로 확인 필요 표시",
+    "max_candidates": "출력 크기 제한"
+   }
+  },
+  "_status": {
+   "cell_m": "시험값",
+   "max_range_m": "실측",
+   "eye_height_m": "추정",
+   "target_height_m": "시험값",
+   "los_step_m": "시험값",
+   "obstacle_offset_x_m": "추정",
+   "l1_k_sigma": "시험값",
+   "base_dispersion_deg": "확정(사용자 결정 2026-12-17) + 실측",
+   "l2_horizon_s": "시험값",
+   "l2_max_weight": "확정",
+   "muzzle_speed_m_s": "추정",
+   "gravity_m_s2": "추정",
+   "tilt_slope_radius_m": "시험값",
+   "obstacle_offset_by_map": "확정(사용자 결정 D-2) + 실측(shortdist) / shortdist2 미정(실측 전)",
+   "far_muzzle_bidirectional_min_dist_m": "확정(사용자 결정 2026-12-17)",
+   "far_muzzle_ambiguity_turret_radius_m": "전달 자료 + 사용자 결정 (2026-12-17). 실측 아님",
+   "l3_range_mode": "사용자 결정 (2026-12-18). 반지름 계산은 추정 탄도 모델",
+   "tilt_slope_method": "잠정 (사용자 결정 2026-12-18, O2). O5 검증 결과는 docs/C1.04_위협구역_v0.7.6_O2잠정적용_O5검증_v1.0.md",
+   "tilt_plane_radius_m": "근사 (전달 자료 적 차체 3.303 × 6.339 m의 반경 근사. 실제 직사각형 접지면이 아님)",
+   "physics_unknown_keeps_lower_bound": "결함 수정 (R-01)"
+  },
+  "_basis": {
+   "cell_m": "성능 실측(docs/위협구역_정의.md 5절)으로 1 m와 비교해 정함",
+   "max_range_m": "[시뮬레이터 실측] 최고점 최대 사거리 188.46 m (v5 pf_run3, verification/v5_terrain_range). 평지 실측 최대는 129.1 m(M-13)이라 평지에서는 L1·L2를 탄도 판정이 더 좁힌다",
+   "eye_height_m": "[추정] 지면 위 포구 높이 2.70 m. v5 탄도 모델을 M-13 실측 5점에 맞춘 값",
+   "target_height_m": "[추정] 아군 차체 중심 높이. 실측 없음. 평가 기준(config/evaluation.json)도 같은 가정을 씀 → 독립성 한계로 보고",
+   "los_step_m": "지형 격자 1 m의 절반 간격으로 광선을 표본함",
+   "obstacle_offset_x_m": "[추정, 팀 B안 문서] 맵을 식별하지 못했을 때 쓰는 기본값. /update_obstacle 상자가 실제 집 충돌 범위보다 −x 쪽으로 2~3 치우침 → 가운데 값 2.5 m만큼 +x로 옮김. 1 m 칸 반올림(3칸). source local 격자에만 적용",
+   "l1_k_sigma": "[추정] 포구 방위 추정 오차 σθ의 2배(정규분포 양측 약 95%)",
+   "base_dispersion_deg": "[사용자 결정 2026-12-17, U-16 방법 1] 실측 탄 퍼짐 0. 근거: 팀 B안 문서 실측 퍼짐 0 [시뮬레이터 실측, 팀 문서], v7 적 사격 18발 방위 오차 평균 −0.11° 표준편차 0.016° 최대 0.14°, v5 8발 최대 0.08° (ZA-1, docs/C1.04_위협구역_정확도검증_v1.0.md). L1 여유는 인식 오차 항(l1_k_sigma × σθ)이 담당. 실측 최대 0.14°는 0으로 둠(사용자 결정 값). v0.5.0(null)은 config/risk_engine.json에 그대로 보존",
+   "l2_horizon_s": "평가 기준 safe_hold_s 2 s와 같게 둠 (안전 유지 시간 동안 적이 돌릴 수 있는 범위)",
+   "l2_max_weight": "작업 지시: weight는 최대 1.0으로 본다",
+   "muzzle_speed_m_s": "[추정] v5 탄도 모델 포구 속도 (M-13 실측 5점 최소제곱, 잔차 1 m 이내)",
+   "gravity_m_s2": "[추정] v5 탄도 모델 가정값 (Unity 기본 중력)",
+   "tilt_slope_radius_m": "적 차체 기울기를 모를 때 고저각 한계를 넓힐 지형 경사 반경. input.freeze.slope_window_m(4 m)과 같은 값",
+   "obstacle_offset_by_map": "[D-2 사용자 결정, v0.5.0] 받은 상자 중심과 맵 파일 장애물 위치가 개수·위치(match_tol_m 이내) 모두 맞는 맵 하나를 찾아 그 맵 값을 쓴다. shortdist 0: G-1 실측(verification/g1_los, 등록 실행 3개)에서 탄착 30발 중 28발이 이동 전 상자 안, 보정 2.5는 29개 표적 중 7개에서 치명 놓침. longdist 2.5: 팀 B안 문서(집 상자 치우침) 그대로, 실측 안 함. match_tol_m 0.5: shortdist 상자 중심-맵 위치 차 최대 0.095 m / [v0.7.1, 사용자 결정 2026-12-17 \"실측 먼저\"] shortdist2(2026-12-17 받은 새 근거리 맵, 원본 사용자 Downloads, 프로젝트에 복사): 기존 shortdist 55개 + 24개 추가(House001 9, Wall002x5 5, Rock001 4, Rock002 6). 맵은 식별하되 보정값은 null(미정) → 기본값 obstacle_offset_x_m 2.5 m를 쓰고 사유를 남긴다. 시뮬레이터 실측(G-1 방식) 뒤 값을 정한다. 참고: 기존 55개는 G-1에서 0이 맞았고 2.5는 29개 표적 중 7개 치명 놓침 / [v0.7.2, 사용자 결정 2026-12-17 \"실측 상자를 기준으로\"] shortdist2는 맵 파일 위치 대신 시뮬레이터 실측 상자(config/maps/shortdist2_boxes_ref.json, 실행 s2_cap1) 중심과 대조한다. House001 상자 중심이 맵 위치에서 3.6 m 떨어져 맵 위치로는 식별 불가. 허용 오차 0.5 m 유지",
+   "far_muzzle_bidirectional_min_dist_m": "[사용자 결정 2026-12-17] 원거리 시나리오에서는 인식 해상도가 낮아 포구 앞뒤를 구분하지 못하므로 위험 구역을 모래시계(θm과 θm+180° 양방향)로 나타낸다. 아군-적 거리가 이 값 이상이면 L1·L2를 두 방향 중 가까운 각으로 판정. 150은 원거리 시나리오 기준(src/scenario, 회의 확정)과 같은 값이지만 zones는 scenario 모듈을 쓰지 않는 규칙이라 따로 둔다. 아군 위치를 모르면 양방향(보수적). null이면 한 방향(v0.6.0 동작). v0.6.0과 다른 값은 이 키와 param_version뿐 / v0.7.3부터 이 거리는 모래시계의 필요조건일 뿐이다 (접선 조건과 함께). 아군 위치를 모르면 한 방향",
+   "far_muzzle_ambiguity_turret_radius_m": "[v0.7.3, 사용자 결정 2026-12-17, 사용자 그림] 아군 눈에서 적 포탑 원(반지름 r)에 그은 두 접선 사이에 포신 축이 있으면 (정면·후면에서 봄) 포신 앞뒤를 구분하지 못한다고 본다: min(a, 180°−a) ≤ asin(r/d), a = 포신 축과 적→아군 시선의 각도 차. 모래시계는 아군 위치가 있고 d ≥ 150 m이고 r이 정해졌고 접선 조건을 만족할 때만. 그 밖(150 m 이내, 아군 위치 없음, r 미정, 옆에서 봄)은 포구 한 방향. 프로젝트에 포탑 크기 실측값이 없어 null (차체 폭 3 m는 추정치라 쓰지 않음) / [v0.7.4, 사용자 결정 2026-12-17] r = 1.34 m: 사용자가 전달한 Q&A의 Enemy 포탑 박스 (3축 2.681, 3.094, 2.822)에서 정면 폭 2.681 m ÷ 2. 박스를 x 폭·y 높이·z 길이로 읽은 것은 해석. 대각선 ÷ 2(1.95 m) 대신 정면 폭을 쓴 것은 사용자 결정 (그림의 접선 = 앞·뒤에서 본 폭). 같은 자료에서 Player 포탑은 (3.297, 2.779, 5.891)로 적과 다른 모델이라 아군 크기는 쓰지 않는다. 150 m에서 반각 0.51°, 200 m 0.38°. 시뮬레이터 실측은 하지 않음 (verification/turret_radius tr_e1·tr_e1b 자료 없음)",
+   "l3_range_mode": "[v0.7.5, 사용자 결정 2026-12-18 \"최대 사거리로\"] L3 = 보임 + max_range_m 안 + 사거리 원 안. 원 반지름 = 적 위치에서 고저각 한계(포탑 사양 −5°~+10°, 적 주변 지형 최대 경사만큼 넓힘) 안의 낮은 발사각으로 표적 몸체(지면~3 m) 어딘가를 맞힐 수 있는 칸 중 가장 먼 칸의 거리 (추정 탄도 모델 포구 57.9 m/s·g 9.81 + 지형 높이맵). 평지·경사 0이면 약 131 m [계산]. 요청서 제안 A(지금 고저각의 도달거리)는 쓰지 않음: 팀 기록에 적 고저각이 없고 Simulation 기록의 적 고저각은 거의 0이라 원이 약 43 m가 됨. 지금 고저각 도달거리는 트랙에 world 기준 gun_pitch_deg가 있을 때만 flags.current_pitch_reach로 따로 낸다. max_range_m 190은 가시선 계산 상한일 뿐 새 원의 실측값이 아님. 원이 190에 닿으면 truncated 표시. L2 시간은 고정 l2_horizon_s 그대로 (사용자 결정 2026-12-18 \"2 s 고정 유지\"). 키가 없으면 v0.7.4 이하 동작",
+   "tilt_slope_method": "[v0.7.6, 사용자 결정 2026-12-18: M-10 O2 잠정] 적 차체 기울기가 입력에 없어 고저각 한계를 지형 경사 s만큼 넓힌다. local_max(O1, v0.7.5 이하) = 점이 든 칸 중심 (2r+3)×(2r+3) 정사각형(r = round(4 m / 1 m) → 11 × 11 m)에서 np.gradient 기울기 최댓값. 문서의 '반경 4 m 원 안'은 부정확했다 (R-05). plane_fit(O2) = 적 중심에서 수평 3.5 m 안에 칸 중심이 있는 유효 칸에 최소제곱 평면, 수평면 대비 경사. 실패(격자 밖·표본 부족·비유한·랭크 부족)는 0°로 두지 않고 L1·L2 J_HOLD. 새 상한·보정값 없음. 키가 없는 설정은 O1",
+   "physics_unknown_keeps_lower_bound": "[v0.7.6, R-01 결함 수정] 포탑 사양·탄도 설정·경사가 없어 탄도상 맞힐 수 있는지 모를 때, v0.7.5 이하는 포구 부채꼴 안 칸을 L1(·L2)로 확정했다 (사거리 밖 칸까지). 이제 하한을 맞힐 수 없을 때의 등급(사거리 원 사용 시 NONE)으로 두어 J_NOT_CONFIGURED/J_HOLD가 된다. 키가 없는 설정은 옛 동작 재현"
+  },
+  "_purpose": {
+   "cell_m": "판단 1회 200 ms 이하를 맞추기 위한 격자 크기",
+   "target_height_m": "가시선 표적 높이",
+   "los_step_m": "가시선 표본 간격",
+   "l1_k_sigma": "L1 반각에 인식 오차를 넣는 배수",
+   "l2_horizon_s": "L2 선회 도달 시간",
+   "tilt_slope_radius_m": "적 차체 기울기 대신 쓰는 경사 범위",
+   "obstacle_offset_by_map": "맵마다 다른 장애물 상자 치우침 보정 (D-2)",
+   "far_muzzle_bidirectional_min_dist_m": "원거리에서 포구 방향 오인(앞↔뒤)으로 L1을 놓치지 않기 위함"
+  },
+  "_status_values": "확정(요구·지시로 정해짐) / 실측([시뮬레이터 실측]) / 추정 / 시험값(근거·목적 기록, 바꿀 수 있음) / 미정(null, 그 판정 안 함)"
+ }
+}
