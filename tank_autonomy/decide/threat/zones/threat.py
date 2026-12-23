@@ -34,7 +34,7 @@ v0.7.5 (사용자 결정 2026-12-18, 설정 zones.l3_range_mode = "max_reach"일
     R이 max_range_m(가시선 계산 상한 190 m)에 닿으면 flags.range_circle에 truncated=True (원이 상한에 잘렸을 수 있음).
   현재 각도 도달거리: 트랙에 gun_pitch_deg와 기준 "world"가 있을 때만 포구 방위로 탄을 따라가 지면 도달 거리를 계산해
     flags.current_pitch_reach에 남긴다 (등급에는 쓰지 않음). 없으면 미정 사유. 0°를 채우지 않는다.
-  L2는 고정 l2_horizon_s(2 s) 그대로 (사용자 결정). 추가 출력만: 칸별 예상 수평 선회시간 layers[id]["turn_time_s"],
+  L2는 고정 l2_horizon_s 그대로 (사용자 결정. v0.7.6까지 2 s, v0.7.7 1.5 s. 반각 = 선회율 × l2_max_weight × l2_horizon_s). 추가 출력만: 칸별 예상 수평 선회시간 layers[id]["turn_time_s"],
     적 포구가 지금 아군 방향을 향하는 예상 시간 flags.turn_time_to_own_s (추정: 수평 선회만, 고저 정렬 제외. 관측된 실제 시간이 아님)
   분리 출력 layers[적 id]: range_circle, visible, hittable, l1_sector, l2_sector, turn_time_s (최종 level과 따로 볼 수 있게).
     flags.sectors[적 id]: 중심 방위, L1 반각, L2 반각, 모래시계면 뒤쪽 중심. flags.muzzle_hypotheses: 모래시계일 때 앞·뒤 가설별 L1 칸 수
@@ -48,6 +48,15 @@ v0.7.5 (사용자 결정 2026-12-18, 설정 zones.l3_range_mode = "max_reach"일
     설정 미정(null)·포탑 사양 없음만 → J_NOT_CONFIGURED
     둘 다 → J_HOLD (입력 문제 우선). undecided_both 개수를 flags에 남긴다 (명세에 규칙이 없는 부분, 보고 대상).
   하한·상한은 따로 남는다 → 'J_HOLD지만 적어도 L3' 같은 정보를 잃지 않는다.
+
+v0.7.7 (2026-12-18, 설정 키가 있을 때만. 없으면 v0.7.6 동작 그대로)
+  terrain_local.thin_box_fill: 장애물 칸 규칙 (inputs/terrain_adapter.grid_from_local). 칸이 0개인 축만 한 칸 보완. flags.obstacle_grid에 기록.
+  zones.obstacle_boundary: 지형만으로 보이는 사거리 안 칸에서, 적→칸 중심 선분과 상자(실제 적용 보정만큼 이동)를 연속 좌표로 대조
+    (zones/boundary.py). 확실 차폐 → 안 보임, 확실 통과 → 보임, 경계(|s| ≤ margin) → 보임·안 보임 두 가정으로 등급을 각각 계산해
+    하한 = 작은 쪽, 상한 = 큰 쪽. 두 가정의 등급이 다르면 미정 원인 WHY_BND → J_HOLD (입력 문제와 같은 우선순위, 다중 적 통합 뒤
+    남을 때만). 지형 차폐 칸·사거리 밖 칸은 대조하지 않는다. 원본 상자가 없는 외부 격자는 격자 가시선 그대로.
+    flags.obstacle_boundary: 적용 방식·여유·적용 보정, 적별 진단(확실 차폐·통과·경계 칸, 격자/상자 불일치), held_cells, held_boundary_only_cells.
+    layers[id]["visible"]은 확실히 보임 + 경계 칸의 격자 판정, layers[id]["visible_boundary_uncertain"] = 경계 칸.
 """
 from __future__ import annotations
 
@@ -59,7 +68,8 @@ import numpy as np
 
 from ..config import require_zones
 from ..quality import Q
-from .los import Terrain, ballistic_angles, plane_slope_deg, shift_blocked_x, viewshed
+from . import boundary as _bnd
+from .los import Terrain, ballistic_angles, plane_slope_deg, shift_blocked_x, viewshed, viewshed_split
 from .map_id import resolve_offset
 
 NONE, L3, L2, L1 = 0, 1, 2, 3
@@ -71,6 +81,7 @@ CODE_NAME = {v: k for k, v in CODE.items()}
 HOLD_TRACK_Q = {Q.LOST, Q.STALE, Q.INVALID, Q.FROZEN, Q.LOW_CONF, Q.MISSING, Q.NOT_AVAILABLE,
                 Q.OUT_OF_ORDER, Q.DUPLICATE, Q.CROSS_EPISODE, Q.NOT_RECEIVED, Q.INIT_PENDING}
 WHY_HOLD, WHY_NC = 1, 2
+WHY_BND = 4      # v0.7.7: 장애물 경계 근사로 가시 여부를 확정 못 해 등급이 갈림 (J_HOLD로 표시)
 
 
 @dataclass
@@ -268,11 +279,10 @@ def _current_pitch_reach(tr, ter, eye, zc):
     return None, "1000 m 안에서 지면 도달 없음"
 
 
-def _enemy(tr, ter, X, Z, cfg, turret, reasons, flags, own=None, layers=None):
-    """적 1대 → (하한, 상한, 미정 원인 비트) 배열."""
+def _enemy(tr, ter, X, Z, cfg, turret, reasons, flags, own=None, layers=None, bctx=None):
+    """적 1대 → (하한, 상한, 미정 원인 비트) 배열.
+    bctx (v0.7.7)가 있으면 장애물 차폐를 상자와 연속 좌표로 대조하고, 경계 칸은 보임·안 보임 두 가정의 등급을 하한·상한에 넣는다."""
     zc = cfg["zones"]
-    v075 = zc.get("l3_range_mode") == "max_reach"
-    lay = {} if v075 else None
     shape = X.shape
     tag = f"적 {tr.track_id}"
     lo = np.zeros(shape, np.int8)
@@ -291,10 +301,58 @@ def _enemy(tr, ter, X, Z, cfg, turret, reasons, flags, own=None, layers=None):
         return lo, hi, why
     rng = zc["max_range_m"]
     eye = ground + zc["eye_height_m"]
-    vis = viewshed(ter, tr.x, tr.z, eye, zc["target_height_m"], rng, zc["los_step_m"],
-                   X.ravel(), Z.ravel(), zc["cell_m"]).reshape(shape)
     d = np.hypot(X - tr.x, Z - tr.z)
-    exposed = vis & (d <= rng)
+    if bctx is None:
+        vis = viewshed(ter, tr.x, tr.z, eye, zc["target_height_m"], rng, zc["los_step_m"],
+                       X.ravel(), Z.ravel(), zc["cell_m"]).reshape(shape)
+        return _grade(tr, ter, X, Z, d, eye, vis & (d <= rng), cfg, turret, reasons, flags, own, layers, lo, hi, why)
+    # v0.7.7 가시선 경계 처리 (zones.obstacle_boundary): 지형 차폐는 격자, 장애물 차폐는 상자와 연속 좌표로 대조
+    vis, vis_t = (a.reshape(shape) for a in viewshed_split(ter, tr.x, tr.z, eye, zc["target_height_m"], rng, zc["los_step_m"],
+                                                           X.ravel(), Z.ravel(), zc["cell_m"]))
+    m = bctx["margin_m"]
+    cand = vis_t & (d <= rng)                                   # 지형만으로는 보이는 사거리 안 칸 (지형 차폐 칸은 판단 안 함)
+    s = np.full(shape, np.inf)
+    if cand.any() and len(bctx["boxes"]):
+        s[cand] = _bnd.min_signed_clearance(tr.x, tr.z, X[cand], Z[cand], bctx["boxes"], float(d[cand].max()) + m, m)
+    sure_blk, sure_clr, amb = _bnd.classify(s, m)
+    sure_blk &= cand
+    sure_clr &= cand
+    amb &= cand
+    exp_lo = sure_clr                                           # 확실히 보임
+    exp_hi = sure_clr | amb                                     # 보일 수 있음
+    lo_a, hi_a, why_a = _grade(tr, ter, X, Z, d, eye, exp_hi, cfg, turret, reasons, flags, own, layers,
+                               lo.copy(), hi.copy(), why.copy())
+    held = np.zeros(shape, bool)
+    if amb.any():
+        lo_b, hi_b, why_b = _grade(tr, ter, X, Z, d, eye, exp_lo, cfg, turret, [], {"predicted": []}, own, None,
+                                   lo.copy(), hi.copy(), why.copy())
+        held = (lo_a != lo_b) | (hi_a != hi_b)                  # 두 가정(보임/안 보임)에서 등급이 갈리는 칸만
+        lo_a, hi_a = np.minimum(lo_a, lo_b), np.maximum(hi_a, hi_b)
+        why_a = why_a | why_b
+        why_a[held] |= WHY_BND
+    if layers is not None and tr.track_id in layers:
+        lay = layers[tr.track_id]
+        lay["visible"] = sure_clr | (amb & vis)                 # 경계 칸은 격자 판정을 보여 준다 (확정 아님)
+        lay["visible_boundary_uncertain"] = amb
+    ob = flags.setdefault("obstacle_boundary", {}).setdefault("per_enemy", {})
+    obstacle_grid_blk = cand & ~vis                             # 지형으로는 보이는데 격자는 막힘 → 장애물 칸 때문
+    ob[tr.track_id] = {
+        "candidate_cells": int(cand.sum()), "terrain_blocked_cells": int(((d <= rng) & ~vis_t).sum()),
+        "box_sure_blocked": int(sure_blk.sum()), "box_sure_clear": int(sure_clr.sum()), "boundary_cells": int(amb.sum()),
+        "boundary_grade_split_cells": int(held.sum()),
+        "grid_pass_box_block": int((cand & vis & (s < 0)).sum()), "grid_block_box_pass": int((obstacle_grid_blk & (s > 0)).sum()),
+        "box_contact": int((cand & (s == 0)).sum()),
+        "grid_pass_box_sure_block": int((cand & vis & sure_blk).sum()), "grid_block_box_sure_clear": int((obstacle_grid_blk & sure_clr).sum())}
+    return lo_a, hi_a, why_a
+
+
+def _grade(tr, ter, X, Z, d, eye, exposed, cfg, turret, reasons, flags, own, layers, lo, hi, why):
+    """보이는 칸(exposed)이 정해진 뒤의 등급 계산 (v0.7.6 _enemy 본문 그대로)."""
+    zc = cfg["zones"]
+    v075 = zc.get("l3_range_mode") == "max_reach"
+    lay = {} if v075 else None
+    tag = f"적 {tr.track_id}"
+    rng = zc["max_range_m"]
     lo[exposed] = L3
     hi[exposed] = L3
 
@@ -459,6 +517,38 @@ def _enemy(tr, ter, X, Z, cfg, turret, reasons, flags, own=None, layers=None):
     return lo, hi, why
 
 
+def _boundary_ctx(frame, cfg, cells, reasons, flags):
+    """v0.7.7: 장애물 격자 규칙 기록 + 가시선 경계 처리 준비. 설정 키가 없으면 None (v0.7.6 동작)."""
+    g = frame.terrain
+    want = cfg.get("terrain_local", {}).get("thin_box_fill")
+    fi = getattr(g, "fill_info", None)
+    got = None if fi is None else fi.get("rule")
+    if want is not None or fi is not None:
+        og = {"config_rule": want, "grid_rule": got, "source": g.source}
+        if fi is not None:
+            og.update(boxes_supplemented=fi["boxes_supplemented"], standalone_cells_added=fi["standalone_cells_added"],
+                      net_cells_added=fi["net_cells_added"], skipped=fi["skipped"])
+        flags["obstacle_grid"] = og
+        if g.source != "local":
+            reasons.append("장애물 격자: 외부 격자(source interface)라 원본 상자가 없음 → 얇은 상자 보완 불가, 받은 격자 그대로")
+        elif want != got:
+            reasons.append(f"장애물 격자: 설정 규칙 {want}와 받은 격자 규칙 {got}가 다름 → 받은 격자 그대로 씀")
+    ob = cfg["zones"].get("obstacle_boundary")
+    if ob is None:
+        return None
+    info = {"method": ob["method"], "margin_m": ob["margin_m"], "offset_applied_m": cells * g.cell_m, "offset_cells": cells}
+    flags["obstacle_boundary"] = info
+    if g.source != "local" or g.boxes is None:
+        info["applied"] = False
+        reasons.append("장애물 경계: 원본 상자 없음(외부 격자 또는 상자 미기록) → 연속 좌표 대조 못 함, 격자 가시선 그대로")
+        return None
+    info["applied"] = True
+    sh = cells * g.cell_m                       # 격자에 실제 적용한 이동량 (칸 단위로 반올림된 값)
+    boxes = [(b[0] + sh, b[1] + sh, b[2], b[3]) for b in g.boxes]
+    info["n_boxes"] = len(boxes)
+    return {"boxes": boxes, "margin_m": float(ob["margin_m"])}
+
+
 def compute_threat(frame, cfg: dict, obstacle_offset_x_m=None) -> ThreatGrid:
     """obstacle_offset_x_m: 보정 전후 비교용 덮어쓰기 (None = 설정값)."""
     require_zones(cfg)
@@ -487,8 +577,16 @@ def compute_threat(frame, cfg: dict, obstacle_offset_x_m=None) -> ThreatGrid:
 
     def finish():
         und = upper > lower
-        level = np.where(und, np.where(whymask & WHY_HOLD, CODE[J_HOLD], CODE[J_NOT_CONFIGURED]), lower).astype(np.int8)
-        flags["undecided_both"] = int(np.count_nonzero(und & (whymask == (WHY_HOLD | WHY_NC))))
+        hold = (whymask & (WHY_HOLD | WHY_BND)) != 0
+        level = np.where(und, np.where(hold, CODE[J_HOLD], CODE[J_NOT_CONFIGURED]), lower).astype(np.int8)
+        flags["undecided_both"] = int(np.count_nonzero(und & hold & ((whymask & WHY_NC) != 0)))
+        if "obstacle_boundary" in flags:
+            bnd = und & ((whymask & WHY_BND) != 0)
+            flags["obstacle_boundary"]["held_cells"] = int(np.count_nonzero(bnd))
+            flags["obstacle_boundary"]["held_boundary_only_cells"] = int(np.count_nonzero(bnd & ((whymask & (WHY_HOLD | WHY_NC)) == 0)))
+            if bnd.any():
+                reasons.append(f"장애물 경계: 가시 여부를 확정 못 하는 칸 중 최종 등급이 갈리는 {int(np.count_nonzero(bnd))}칸 J_HOLD "
+                               f"(경계 여유 {flags['obstacle_boundary']['margin_m']} m, 적용 보정 {flags['obstacle_boundary']['offset_applied_m']} m)")
         return ThreatGrid(frame.episode, frame.t, cfg.get("param_version"), q.mode, cell, (ox, oz), nx, nz,
                           level, lower, upper, cause, occupied, enemy_ids, reasons, iq, flags, layers)
 
@@ -509,13 +607,14 @@ def compute_threat(frame, cfg: dict, obstacle_offset_x_m=None) -> ThreatGrid:
         reasons.append(f"장애물 보정: {basis}")
     bi, bj, inside = ter.idx(X, Z)
     occupied[:] = inside & ter.b[bi, bj]
+    bctx = _boundary_ctx(frame, cfg, cells, reasons, flags)
     if not frame.tracks:
         reasons.append("적 트랙 없음 → 알려진 위협 없음 (탐지하지 못한 적은 이 격자에 나타나지 않는다)")
         return finish()
 
     per = []
     for ei, tr in enumerate(frame.tracks):
-        lo, hi, why = _enemy(tr, ter, X, Z, cfg, frame.turret, reasons, flags, frame.own, layers)
+        lo, hi, why = _enemy(tr, ter, X, Z, cfg, frame.turret, reasons, flags, frame.own, layers, bctx)
         per.append((lo, hi, why))
         score_new = lo.astype(np.int16) * 4 + hi
         score_old = lower.astype(np.int16) * 4 + upper

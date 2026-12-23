@@ -100,6 +100,16 @@ def plane_slope_deg(ter: "Terrain", x: float, z: float, radius_m: float, min_fra
 def viewshed(ter: Terrain, sx: float, sz: float, eye_abs: float, target_h: float, max_range: float,
              step_m: float, xs: np.ndarray, zs: np.ndarray, sample_cell_m: float) -> np.ndarray:
     """(xs, zs) 칸 중심들이 사수 (sx, sz, eye_abs)에서 보이는지. 사거리 밖은 False."""
+    return _viewshed(ter, sx, sz, eye_abs, target_h, max_range, step_m, xs, zs, sample_cell_m, False)
+
+
+def viewshed_split(ter: Terrain, sx: float, sz: float, eye_abs: float, target_h: float, max_range: float,
+                   step_m: float, xs: np.ndarray, zs: np.ndarray, sample_cell_m: float):
+    """v0.7.7: (지형+장애물 격자 가시, 지형만 가시). 첫 값은 viewshed와 같다. 지형만 가시가 False면 지형 차폐."""
+    return _viewshed(ter, sx, sz, eye_abs, target_h, max_range, step_m, xs, zs, sample_cell_m, True)
+
+
+def _viewshed(ter, sx, sz, eye_abs, target_h, max_range, step_m, xs, zs, sample_cell_m, split):
     n_rays = max(360, int(math.ceil(2 * math.pi * max_range / sample_cell_m)))
     n_s = max(2, int(math.ceil(max_range / step_m)))
     ang = np.arange(n_rays) * (2 * math.pi / n_rays)              # 방위 (0 = +z, 시계 방향)
@@ -124,7 +134,14 @@ def viewshed(ter: Terrain, sx: float, sz: float, eye_abs: float, target_h: float
         tslope = (ht - eye_abs) / np.maximum(d, 1e-6)
     vis = (tslope >= prev[ri, si]) & (d <= max_range) & np.isfinite(ht)
     near = d < step_m                                               # 사수 바로 옆 칸은 보인다
-    return vis | (near & np.isfinite(ht))
+    out = vis | (near & np.isfinite(ht))
+    if not split:
+        return out
+    slope_t = (h - eye_abs) / r[None, :]                            # 장애물을 뺀 지형만
+    hor_t = np.maximum.accumulate(slope_t, axis=1)
+    prev_t = np.concatenate([np.full((n_rays, 1), -np.inf), hor_t[:, :-1]], axis=1)
+    vis_t = (tslope >= prev_t[ri, si]) & (d <= max_range) & np.isfinite(ht)
+    return out, vis_t | (near & np.isfinite(ht))
 
 
 def ballistic_angles(d: np.ndarray, dh: np.ndarray, v: float, g: float):

@@ -85,6 +85,8 @@ class TerrainGrid:
     source: str                           # "interface" | "local"
     # D-2 (v0.5.0): blocked를 만든 /update_obstacle 상자 (x_min, x_max, z_min, z_max). 맵 식별에만 쓴다. 없으면 None
     boxes: object = None
+    # v0.7.7: 장애물 칸을 만든 규칙과 얇은 상자 보완 기록 (terrain_adapter.grid_from_local). 없으면 None (v0.7.6 이하·외부 격자)
+    fill_info: object = None
 
     def index_of(self, x: float, z: float) -> Optional[tuple]:
         j = int((x - self.origin_x) / self.cell_m)

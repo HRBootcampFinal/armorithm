@@ -7,8 +7,9 @@ import os
 SCHEMA = "c104.risk_engine.config/1"
 # 저장소 루트 = 이 파일(tank_autonomy/decide/threat/config.py)에서 세 단계 위.
 PROJECT_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-# 기본 설정 v0.7.6 (원본 config/risk_engine_v0.7.6.json과 같은 내용. 원본 sha256 71b5ee24…, LF 줄바꿈 기준 0f6367d2…).
-DEFAULT_PATH = os.path.join(PROJECT_ROOT, "config", "threat", "risk_engine_v0.7.6.json")
+# 기본 설정 v0.7.7 (원본 config/risk_engine_v0.7.7.json과 같은 내용. 원본 sha256 d1e98977…, LF 줄바꿈 기준 c0da61ec…).
+# v0.7.6 동작으로 되돌리려면 risk_engine_v0.7.6.json으로 바꾼다 (새 키가 없으면 옛 동작).
+DEFAULT_PATH = os.path.join(PROJECT_ROOT, "config", "threat", "risk_engine_v0.7.7.json")
 
 REQUIRED = {
     "session": ("reset_confirm_n", "reset_time_max_s", "max_sim_ahead_s"),
@@ -70,6 +71,10 @@ def validate(cfg: dict) -> dict:
         for k in FREEZE_KEYS:
             if not isinstance(fr, dict) or k not in fr:
                 problems.append(f"'input.freeze.{k}' 없음")
+    tl = cfg.get("terrain_local")
+    if isinstance(tl, dict) and "thin_box_fill" in tl and tl["thin_box_fill"] not in (None, "axis_min_one_cell"):
+        # v0.7.7 선택 키. 없거나 null이면 v0.7.6 이하 격자 규칙
+        problems.append(f"'terrain_local.thin_box_fill'은 null | axis_min_one_cell (받은 값: {tl['thin_box_fill']!r})")
     if "zones" in cfg:
         problems += zones_problems(cfg["zones"])
     if problems:
@@ -114,6 +119,13 @@ def zones_problems(z) -> list:
                     out.append(f"'zones.obstacle_offset_by_map.maps.{mid}.box_reference'는 file·sha256 필요")
                 if isinstance(m, dict) and m.get("offset_x_m") is not None and not isinstance(m["offset_x_m"], (int, float)):
                     out.append(f"'zones.obstacle_offset_by_map.maps.{mid}.offset_x_m'은 숫자 또는 null")
+    # v0.7.7 가시선 경계 처리. 선택 키. 없으면 v0.7.6 이하 (격자 가시선만)
+    if "obstacle_boundary" in z:
+        ob = z["obstacle_boundary"]
+        if not isinstance(ob, dict) or ob.get("method") != "box_segment_translation":
+            out.append("'zones.obstacle_boundary.method'는 box_segment_translation")
+        elif not isinstance(ob.get("margin_m"), (int, float)) or isinstance(ob.get("margin_m"), bool) or ob["margin_m"] <= 0:
+            out.append("'zones.obstacle_boundary.margin_m'은 양수")
     return out
 
 

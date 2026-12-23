@@ -430,7 +430,7 @@ class InputReceiver:
         if self._hm is not None and (self.terrain is None or self.terrain.source == "local"):
             tl = self.cfg["terrain_local"]
             self.terrain = terrain_adapter.grid_from_local(self._hm, tl["heightmap_size_m"], tl["height_scale_m"],
-                                                           tl["cell_m"], boxes)
+                                                           tl["cell_m"], boxes, thin_fill=tl.get("thin_box_fill"))
             self.terrain_q = Q.OK
 
     def _on_terrain(self, msg, rec):
