@@ -6,7 +6,8 @@
 | 폴더 | 내용 |
 | --- | --- |
 | `sim_measure/` | 속도·포탑·사격 실측, 적 전차 서버 2~4단계 |
-| `planning/m1` ~ `planning/m4` | 경로·은폐 단계별 가상 주행(`run_*`, `fast_*`)과 시뮬레이터 서버(`sim_*`) |
+| `planning/m1` ~ `planning/m5` | 경로·은폐 단계별 가상 주행(`run_*`, `fast_*`)과 시뮬레이터 서버(`sim_*`) |
+| `planning/m5/enemy_m5/` | 팀원의 적 서버 코드를 M5 배치에 맞게 고친 복사본 (바꾼 곳은 파일 맨 위에 적음) |
 | `planning/tools/` | 조준·사격하는 적 전차 서버, 실측용 서버 |
 | `planning/truth/` | 적 실제값을 읽는 코드 (시험·평가 전용) |
 
@@ -16,7 +17,7 @@
 
 ```powershell
 uv sync --extra tank --extra dev
-function exp { uv run --with scipy==1.18.0 --with flask==3.1.3 --with matplotlib==3.11.0 --with requests==2.34.2 --with pandas==3.0.3 python @args }
+function exp { uv run --with scipy==1.18.0 --with flask==3.1.3 --with matplotlib==3.11.0 --with requests==2.34.2 --with pandas==3.0.3 --with scikit-image==0.26.0 --with pillow python @args }
 ```
 
 ## 시뮬레이터 없이
@@ -26,6 +27,7 @@ exp -m experiments.planning.m1.run_stage1        # A* 경로 (맵 데이터 불�
 exp -m experiments.planning.m2.run_checkpoint    # 진지 선택 (맵 데이터 불필요)
 exp -m experiments.planning.m3.run_m3            # 적 시야를 고려한 진지 (맵 데이터 불필요)
 exp -m experiments.planning.m4.fast_m4_5         # M4 전체 시나리오 (맵 데이터 필요)
+exp -m experiments.planning.m5.lab_run c1 --seeds 10   # M5 경로 방식 비교 (맵 데이터 필요)
 ```
 
 ## 시뮬레이터로
@@ -38,9 +40,12 @@ exp -m experiments.planning.m4.fast_m4_5         # M4 전체 시나리오 (맵 �
 | M2 | `exp -m experiments.planning.m2.sim_stage2_random` | 없음 |
 | M3 | `exp -m experiments.planning.m3.sim_stage3 P1` | 우리 서버 화면에 나오는 명령 |
 | M4 | `exp -m experiments.planning.m4.sim_stage6 A2` | `exp -m experiments.planning.m4.enemy_m4 A2` |
+| M5 | `exp -m experiments.planning.m5.enemy_m5_run --case c1 --drive watch` | 같은 프로그램에서 실행 |
 | 실측 | `exp experiments/sim_measure/eval/measure.py` | `exp experiments/sim_measure/enemy/enemy_stop.py` |
 
-- M3·M4는 맵 데이터가 필요하다. 목록은 [planning README](../tank_autonomy/decide/planning/README.md)에 있다.
+- M5는 우리 서버와 적 서버가 한 프로그램이다. 시뮬레이터는 Versus 모드, 맵은 `m5_random.map`으로 둔다.
+- M5는 `team_risk/` 폴더가 없으면 `--own-risk`를 붙인다. 주행 화면은 http://127.0.0.1:5070 이고 `--no-view`로 끈다.
+- M3·M4·M5는 맵 데이터가 필요하다. 목록은 [planning README](../tank_autonomy/decide/planning/README.md)에 있다.
 - M4의 `A2` 자리에는 고정 시나리오(`A1`~`A5`, `B1`~`B5`)나 무작위 시작 배치(`R1`~`R10`, `R16`~`R20`) 이름을 넣는다.
 - M4에서 적이 실제로 쏘게 하려면 적 서버 창에서 먼저 `$env:M4_FIRE=1`을 실행한다.
 - 기록은 `logs/`에 저장된다 (git 제외).
