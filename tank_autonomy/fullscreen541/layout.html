@@ -1,0 +1,118 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio 541 · 공간 분석</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f3f6;color:#182a3c;font:15px/1.55 'Noto Sans CJK KR','Malgun Gothic',sans-serif;letter-spacing:-.025em}main{max-width:1210px;margin:auto;padding:24px 28px}header,.bar,.row,nav,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}small,.muted{color:#52677a;font-size:13px}header small{font:bold 12px monospace;color:#007566;letter-spacing:1.7px}h1{font-size:28px;margin:3px 0 14px;letter-spacing:-1px}button,select{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid #d4dde5;border-radius:8px;padding:8px 14px}button.on{background:#17394b;color:white;border-color:#17394b}button:disabled{opacity:.5;cursor:default}nav button{border:0;background:none;padding:9px 12px;font-weight:600}nav button.on{background:#d8efe9;color:#036959}.bar{padding:11px;background:white;border-radius:12px;margin-bottom:14px}.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:15px}.card{border:1px solid #dee5ea;background:white;padding:19px 21px;border-radius:14px}.map{background:#102331;color:white;padding:15px 18px}.map .row{padding:0 4px 7px;font-size:13px;color:#d4e0e9}.map label{cursor:pointer}canvas{width:100%;display:block;cursor:crosshair}#legend{font-size:13px;text-align:center;color:#ebf3f9}.kicker{font-weight:700;color:#057768;font-size:13px}h2{font-size:21px;margin:5px 0 10px}h3{font-size:16px;margin:16px 0 8px}.metrics{display:flex;gap:8px;margin:13px 0}.metric{flex:1;background:#eff5f6;border-radius:9px;padding:10px}.metric b{display:block;font-size:23px}.metric small{font-size:12px}.note{background:#fff3dd;color:#714c19;font-size:13px;margin:14px 0 0;padding:12px;border-radius:8px}table{font-size:14px;width:100%;border-collapse:collapse}td,th{padding:8px 3px;text-align:right;border-bottom:1px solid #e6eaef}td:first-child,th:first-child{text-align:left}th{color:#586c7e}#detail{background:#e8f3f1;color:#154f49;padding:12px;font-size:14px;border-radius:8px;margin-top:14px;white-space:pre-line}select{max-width:100%;width:100%;font-size:14px}.tabs{margin:8px 0}.tabs button{padding:5px 10px;font-size:14px}footer{margin:12px 0;font-size:13px;color:#5c7083}#live{font-size:13px}input{accent-color:#1fb395}p{margin:7px 0}.map b{font-size:14px}.dot{font-size:16px}@media(max-width:810px){main{padding:12px}.grid{grid-template-columns:1fr}h1{font-size:23px}.card{padding:14px}.map{padding:8px}button{font-size:13px;padding:6px}.bar{padding:7px}}
+</style>
+<main><header><div><small>TANKCHALLENGE &nbsp; / &nbsp; STUDIO 541</small><h1>조우 위치와 이벤트 종착점</h1></div><div class="tabs"><button id="near">80m 미만</button><button id="mid">80~150m 미만</button></div></header>
+<div class="bar"><nav><button id="hits">종착점 분포</button><button id="meet">조우 빈도</button><button id="cloud">종착 범위 추정</button><button id="real">실시간</button><button id="demo">원 표시 예시</button></nav><span id="live"></span></div>
+<div class="grid"><section class="card map"><div class="row"><b>XZ 평면 &nbsp; / &nbsp; 300 × 300 m</b><label><input type="checkbox" id="bg" checked> 지형 참고도</label><label id="ln"><input type="checkbox" id="lines"> 위치 연결</label></div><canvas width="1320" height="1320" id="c"></canvas><div id="legend"></div></section>
+<section class="card"><div id="panel"></div><div id="detail"></div><div id="warning" class="note"></div></section></div>
+<footer>거리 구간은 두 물체 사이 XYZ 직선거리로 구분합니다. 지도는 X·Z 평면이며 왼쪽 아래가 (0, 0)입니다. 배경은 기존 화면 캡처로 지형과 점 사이에 오차가 있을 수 있습니다.</footer></main>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id),ctx=$('c').getContext('2d'),img=new Image();
+let k='near',mode='hits',side='blue',filter='all',selected=null,live=null,points=[],cur=null;
+const sample={a:[58,9,66,37,3],b:[141,13,163],dist:Math.hypot(83,4,97),stage:'가상 예시',c:[126,12,165],
+ blue:{center:[133,156],r80:15,n:10,points:[[131,147],[126,153],[132,160],[138,161],[141,163],[123,152],[134,155],[142,168],[116,145],[151,167]]}};
+const tint=['#67ebff','#ffba56','#ff89cd'],obj=r=>r.obj.toLowerCase()==='enemy'?0:r.obj.toLowerCase()==='terrain'?1:2;
+const X=x=>45+1.96*x,Y=z=>612-1.96*z,fmt=x=>Number(x).toFixed(1),pos=p=>'('+fmt(p[0])+', '+fmt(p[2])+')',esc=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
+function line(a,b,col,w=1){ctx.beginPath();ctx.moveTo(X(a[0]),Y(a[2]));ctx.lineTo(X(b[0]),Y(b[2]));ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
+function dot(x,z,r,col,stroke='#122537'){ctx.beginPath();ctx.arc(X(x),Y(z),r,0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
+function draw(){
+ctx.setTransform(2,0,0,2,0,0);ctx.fillStyle='#102331';ctx.fillRect(0,0,660,660);ctx.fillStyle='#173343';ctx.fillRect(45,24,588,588);
+if($('bg').checked&&img.naturalWidth){ctx.globalAlpha=.52;ctx.drawImage(img,9,5,881,881,45,24,588,588);ctx.globalAlpha=1}
+ctx.font='13px sans-serif';ctx.fillStyle='#c4d4de';
+for(let i=0;i<=300;i+=50){line([0,0,i],[300,0,i],'#eeffff38');line([i,0,0],[i,0,300],'#eeffff38');ctx.textAlign='right';ctx.fillText(i,37,Y(i)+4);ctx.textAlign='center';ctx.fillText(i,X(i),632)}ctx.fillText('X (m)',340,655);ctx.fillText('Z',21,13);
+ctx.save();ctx.beginPath();ctx.rect(45,24,588,588);ctx.clip();
+if(mode==='hits'){
+if($('lines').checked)for(let r of points)line(r.a,r.c,'#e0eaff36',.8);
+for(let r of points)dot(r.c[0],r.c[2],3.8,tint[obj(r)]+'de');
+if(selected){line(selected.a,selected.c,'white',2);dot(selected.a[0],selected.a[2],6,'#377cff','white');dot(selected.b[0],selected.b[2],6,'#ff5656','white');dot(selected.c[0],selected.c[2],4,'white')}
+}else if(mode==='meet'){
+let top=Math.max(...points.map(v=>v.n),1);
+for(let v of points){let x=X(v.x),y=Y(v.z+20);ctx.fillStyle=v.n?'rgba(0,226,183,'+(.14+.8*v.n/top)+')':'#cad9df24';ctx.fillRect(x,y,38.4,38.4);
+if(v.n){ctx.fillStyle=v.n/top>.55?'#032d34':'white';ctx.font='bold 13px sans-serif';ctx.fillText(v.n,x+19.6,y+24)}
+if(v===selected){ctx.strokeStyle='#ffd682';ctx.lineWidth=2;ctx.strokeRect(x,y,39,39)}}}
+else if(cur&&!cur.reason){
+let q=cur[side];line(cur.a,cur.b,'#d5e4ed99');
+if(q?.center){let [x,z]=q.center;
+if(k==='mid'){
+const R=q.r80*1.96;
+ctx.beginPath();ctx.arc(X(x),Y(z),R,0,Math.PI*2);ctx.fillStyle='#ffd75b4c';ctx.fill();ctx.lineWidth=2.6;ctx.strokeStyle='#ffe074';ctx.stroke();
+ctx.beginPath();ctx.moveTo(X(x),Y(z));ctx.lineTo(X(x)+R,Y(z));ctx.strokeStyle='white';ctx.lineWidth=1;ctx.stroke();
+let xx=Math.max(100,Math.min(573,X(x))),zz=Math.min(583,Math.max(44,Y(z)-R-19));
+ctx.fillStyle='#112432';ctx.fillRect(xx-48,zz-13,96,26);ctx.fillStyle='#ffdf73';ctx.font='bold 13px sans-serif';ctx.fillText('R '+fmt(q.r80)+' m',xx,zz+5)
+}else dot(x,z,q.r80*1.96,'#ffc95b2c','#ffcf78');
+for(let p of q.points)dot(...p,3.5,'#ffda73');dot(x,z,4.5,'white')}
+if(k==='mid'&&cur.c){let x=X(cur.c[0]),y=Y(cur.c[2]);ctx.strokeStyle='#ff92d8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x-6,y+6);ctx.lineTo(x+6,y-6);ctx.stroke()}
+if(mode==='demo'){ctx.fillStyle='#142a39';ctx.fillRect(55,35,175,30);ctx.fillStyle='#ffdd79';ctx.font='bold 14px sans-serif';ctx.fillText('가상 예시 · 실측 아님',142,55)}
+for(let [p,t,col] of [[cur.a,'B','#3586ff'],[cur.b,'R','#ef5454']]){dot(p[0],p[2],9,col,'white');ctx.fillStyle='white';ctx.font='bold 12px sans-serif';ctx.fillText(t,X(p[0]),Y(p[2])+4)}}
+ctx.restore()}
+const metrics=a=>'<div class="metrics">'+a.map(([x,y])=>'<div class="metric"><small>'+x+'</small><b>'+y+'</b></div>').join('')+'</div>';
+const table=(a,b)=>'<table><tr>'+a.map(s=>'<th>'+s+'</th>').join('')+'</tr>'+b.map(row=>'<tr>'+row.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</table>';
+function detail(){
+let s=selected;
+$('detail').textContent=mode==='meet'?(s?'X '+s.x+'–'+(s.x+20)+'  ·  Z '+s.z+'–'+(s.z+20)+'\n방문 '+s.total+'개 중 '+s.n+'개 에피소드에서 구간 조건 충족':'칸을 누르면 방문 에피소드 수를 확인할 수 있습니다.'):(s?s.id.slice(0,14)+'  ·  '+s.obj+'  ·  '+fmt(s.dist)+'m\nBlue '+pos(s.a)+'   Red '+pos(s.b)+'\n종착 '+pos(s.c)+'   높이 '+fmt(s.c[1])+'m':'점을 누르면 해당 기록의 양쪽 위치와 종착점이 표시됩니다.')}
+function drill(){
+if(mode==='hits'&&selected){
+ let btn=document.createElement('button');btn.textContent='이 기록의 종착 범위 보기';
+ btn.style.marginTop='10px';btn.onclick=()=>{cur=selected;mode='cloud';side='blue';show()};
+ $('detail').append(document.createElement('br'),btn)
+}}
+function show(){
+let d=D[k],a=d.rows,st=d.stats,p=$('panel'),w=$('warning'),l=$('legend');
+for(let id of ['near','mid','hits','meet','cloud','real','demo'])$(id).className=id===k||id===mode?'on':'';
+$('live').textContent=mode==='real'?'5000 /health · 읽기 전용':'종착 보고 '+a.length+'건  /  '+(k==='near'?'기존 기록':'승인된 수동 기록');
+$('ln').hidden=mode!=='hits';w.textContent=k==='near'?'기존 보고는 발사 ID로 연결되지 않았습니다. Blue와 Red 위치는 결과 수신 직전 관측값입니다.':'명중 여부와 무관하게 승인한 첫 충돌 결과를 사용합니다. 미승인 자료는 포함하지 않습니다.';
+if(mode==='hits'){
+points=a.filter(r=>filter==='all'||obj(r)==+filter);
+let counts={},outside=0;
+for(let r of points){let [x,,z]=r.c;if(x<0||x>300||z<0||z>300){outside++;continue}let key=[x,z].map(v=>Math.min(14,Math.floor(v/20))*20).join(',');counts[key]=(counts[key]||0)+1}
+let ranks=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([key,n])=>[...key.split(',').map(x=>x+'–'+(+x+20)),n]);
+p.innerHTML='<div class="kicker">01 &nbsp; / &nbsp; 첫 충돌 보고</div><h2>어디에 가장 많이 떨어졌나</h2><select id="filter"><option value="all">전체 결과</option><option value="0">상대</option><option value="1">지형</option><option value="2">기타 물체</option></select>'+metrics([['선택한 기록',points.length],['지도 안',points.length-outside],['범위 밖',outside]])+(points.length?'<h3>종착점이 모인 20m 격자</h3>'+table(['X (m)','Z (m)','보고 수'],ranks):'<p>해당하는 종착 보고가 없습니다. 수동 로그를 검토한 뒤 build를 실행하세요.</p>')+'<p class="muted">같은 지점에 여러 보고가 겹칠 수 있습니다. 연결선은 두 위치를 이은 직선입니다.</p>';
+$('filter').value=filter;$('filter').onchange=e=>{filter=e.target.value;selected=null;show()};
+l.innerHTML=tint.map((c,i)=>'<span style="color:'+c+'">●</span> '+['상대','지형','기타'][i]+' '+points.filter(r=>obj(r)===i).length).join('　');detail()
+}else if(mode==='meet'){
+points=d.grid;p.innerHTML='<div class="kicker">02 &nbsp; / &nbsp; Blue 위치 기준</div><h2>어디서 자주 마주쳤나</h2><p>Blue가 각 칸에 있을 때 상대와의 거리가 선택한 구간에 들어온 에피소드 수입니다.</p><h3>조우가 잦은 격자</h3>'+table(['X (m)','Z (m)','조우 / 방문'],points.filter(v=>v.n).slice(0,6).map(v=>[v.x+'–'+(v.x+20),v.z+'–'+(v.z+20),v.n+' / '+v.total]))+'<p class="muted">같은 에피소드에서 같은 칸에 여러 번 진입해도 한 번만 셉니다. 거리 기준이며 가시선은 확인하지 않았습니다.</p>';
+w.textContent='방문은 150m 미만의 유효 관측 기준입니다. 경로와 시작점에 영향을 받으므로 전체 지도에서의 미래 조우 확률로 해석할 수 없습니다.';l.textContent='숫자 = 조우 에피소드 수　·　밝은 청록색일수록 많음';detail()
+}else{
+const real=mode==='real';
+if(mode==='demo'){cur=sample;side='blue'}else if(real)cur=live;else if(!a.includes(cur))cur=a.find(r=>r.red.center&&r.blue.center)||a[0];
+let q=cur?.[side];
+let select=real?'':'<select id="event">'+a.map((r,i)=>'<option value="'+i+'">'+esc(r.id.slice(0,12))+' · '+fmt(r.dist)+'m · '+esc(r.obj)+(r.red.center&&r.blue.center?' · 양측 비교 후보':'')+'</option>').join('')+'</select>';
+p.innerHTML='<div class="kicker">03 &nbsp; / &nbsp; '+(real?'실시간 관측':'실행 단위 교차검증')+'</div><h2>어디까지 퍼질 수 있나</h2>'+select+'<div class="tabs"><button id="blue">Blue 관점</button><button id="red">Red 가정</button></div>'+(q?.center?metrics([['유사 기록',q.n],['분포 반경',fmt(q.r80)+'m']])+'<p>중심 X '+fmt(q.center[0])+' · Z '+fmt(q.center[1])+' m</p>':'<p>'+esc(cur?.reason||q?.reason||'자료 없음')+'</p>')+(cur?.a?'<p class="muted">거리 '+fmt(cur.dist)+'m · Blue '+pos(cur.a)+' · Red '+pos(cur.b)+'</p>':'');
+if(!real){$('event').value=a.indexOf(cur);$('event').onchange=e=>{cur=a[+e.target.value];show()}}
+for(let id of ['blue','red']){$(id).className=side===id?'on':'';$(id).onclick=()=>{side=id;show()}}
+$('detail').textContent=side==='red'?'Red의 기록된 위치와 각도를 대입한 가상 분포입니다. 실제 Red 결과로 검증되지 않았습니다. L1~L3 미지정.':st.n?'Blue 비교 가능 '+st.n+' / '+a.length+'건\n평균 평면 오차 '+st.mae+'m · 상대 위치 기준 '+st.baseline+'m\n80% 분포 원 안에 든 실제 보고 '+(100*st.coverage).toFixed(1)+'%':'별도 실행 기록이 충분해야 검증할 수 있습니다.';
+w.textContent='원은 유사 사례의 80%를 포함하는 경험적 범위입니다. 명중 확률이나 보장된 위험 경계가 아닙니다. 지형 차이와 장애물은 직접 모델링하지 않았습니다.';
+l.textContent='B Blue　 R Red　 ● 유사 종착점　 ○ 80% 분포 원'}
+if(k==='mid'&&['real','cloud','demo'].includes(mode)&&side==='blue'){
+ const example=mode==='demo',q=cur?.blue;
+ if(example){$('event').remove();$('blue').parentElement.remove();$('live').textContent='가상 수치 · 학습에 사용하지 않음'}
+ if(mode==='real'&&location.pathname==='/circle'){$('red').disabled=true;$('live').textContent='수동 측정 · Blue /info'}
+ p.querySelector('.kicker').textContent=cur?.stage||'80 ≤ 거리 < 150 m';
+ p.querySelector('h2').textContent='예상 종착 범위';
+ l.innerHTML='B 내 위치　 R 상대　 <span style="color:#ffdf73">◯ 예상 범위</span>　 <span style="color:#ff92d8">✕ 종착 보고</span>';
+ let end=cur?.c,err=end&&q?.center?Math.hypot(end[0]-q.center[0],end[2]-q.center[1]):null;
+ if(q?.center){
+ $('detail').textContent='예상 중심 ('+fmt(q.center[0])+', '+fmt(q.center[1])+') · 반경 '+fmt(q.r80)+' m'+(err!=null?'\n종착 '+pos(end)+' · 중심 오차 '+fmt(err)+' m · 원 '+(err<=q.r80?'안':'밖'):'\n결과를 받으면 종착 위치를 대조합니다.');
+ }else $('detail').textContent=(cur?.reason||q?.reason||'승인한 중거리 자료가 없습니다.')+' 현재 중거리 표본 '+a.length+'건.'+(end?' 종착 '+pos(end):'');
+ w.textContent=example?'화면 설명용 가상 사례입니다. 노란 원은 예시 점 10개 중 8개를 포함하며 분홍색 ×는 가상의 종착점입니다.':'노란 원은 비슷한 중거리 사례의 80%가 들어가는 범위입니다. 실제 포함 확률은 별도 검증이 필요합니다. 유사 사례가 5건 미만이면 원을 생략합니다.';
+}
+draw()}
+$('c').onclick=e=>{
+if(!['hits','meet'].includes(mode))return;
+let box=e.target.getBoundingClientRect(),x=((e.clientX-box.left)*660/box.width-45)/1.96,z=(612-(e.clientY-box.top)*660/box.height)/1.96;
+if(mode==='meet')selected=points.find(r=>x>=r.x&&x<r.x+20&&z>=r.z&&z<r.z+20);
+else{let m=6;selected=null;for(let r of points){let v=Math.hypot(r.c[0]-x,r.c[2]-z);if(v<m){selected=r;m=v}}}
+detail();drill();draw()};
+for(let id of ['hits','meet','cloud','real','demo','near','mid'])$(id).onclick=()=>{
+if(['near','mid'].includes(id)){k=id;if(mode==='real'||mode==='demo')mode='cloud'}else mode=id;if(id==='demo'){k='mid';side='blue'}if(id==='real')side='blue';
+selected=cur=null;filter='all';show();if(mode==='real')poll()};
+$('bg').onchange=$('lines').onchange=draw;
+let busy=false;
+async function poll(){if(mode!=='real'||busy)return;busy=true;try{live=await(await fetch('/live')).json()}catch{live={reason:'실시간 서버 연결 대기'}}busy=false;if(mode==='real'){if(live.band)k=live.band;else if(location.pathname==='/circle')k='mid';show()}}
+if(location.protocol==='file:'){$('real').disabled=true;$('real').title='python zone541/zone.py live 실행 후 5418 포트에서 열기'}else setInterval(poll,1000);
+if(location.pathname==='/circle'){mode='real';k='mid';poll()}
+else if(location.protocol==='file:'&&!D.mid.rows.length){mode='demo';k='mid'}
+else if(location.protocol==='file:'){mode='cloud';k='mid'}
+img.onload=draw;img.src='data:image/webp;base64,__IMAGE__';show()
+</script></html>
