@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>M5 원거리 시험 화면</title>
+<style>
+  body { margin: 0; font-family: "Malgun Gothic", sans-serif; background: #15181d; color: #e6e6e6; display: flex; gap: 14px; padding: 12px; }
+  #wrap { position: relative; }
+  canvas { background: #2a3a2a; border: 1px solid #444; width: min(660px, calc(100vh - 70px)); height: auto; }
+  #side { width: 430px; font-size: 13px; line-height: 1.5; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  .row { display: flex; justify-content: space-between; border-bottom: 1px solid #2c3036; padding: 2px 0; }
+  .k { color: #9aa4b1; }
+  .box { background: #1e2228; border: 1px solid #333; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+  #decision { white-space: pre-wrap; color: #ffe08a; }
+  .lv0 { color: #8fd18f; } .lv1 { color: #ffe066; } .lv2 { color: #ffa040; } .lv3 { color: #ff5050; font-weight: bold; }
+  #ctl { display: none; margin-top: 6px; }
+  #ctl input[type=range] { width: 100%; }
+  .leg span { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: middle; }
+  label { margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="660" height="660"></canvas>
+  <div id="ctl">
+    <button id="play">▶ 재생</button>
+    <select id="speed"><option value="0.5">0.5배</option><option value="1">1배</option><option value="2" selected>2배</option><option value="4">4배</option><option value="8">8배</option></select>
+    <label><input type="checkbox" id="follow" checked>실시간 따라가기</label>
+    <span id="tlab"></span>
+    <input id="slider" type="range" min="0" max="0" value="0">
+  </div>
+</div>
+<div id="side">
+  <h2 id="title">M5 원거리 시험</h2>
+  <div class="box">
+    <div class="row"><span class="k">시간</span><span id="t">-</span></div>
+    <div class="row"><span class="k">제한 시간 여유</span><span id="slack">-</span></div>
+    <div class="row"><span class="k">주행</span><span id="phase">-</span></div>
+    <div class="row"><span class="k">우리 칸 단계</span><span id="level">-</span></div>
+  </div>
+  <div class="box">
+    <div class="row"><span class="k">팀 지도 상태</span><span id="tstatus">-</span></div>
+    <div class="row"><span class="k">팀 포신 처리</span><span id="tmode">-</span></div>
+    <div class="row"><span class="k">팀 위험도 (우리 칸)</span><span id="trisk">-</span></div>
+    <div class="row"><span class="k">팀 가상 인식</span><span id="tvis">-</span></div>
+    <div class="row"><span class="k">우리 판정 (시선·시야)</span><span id="seen">-</span></div>
+    <div class="row"><span class="k">카메라 방향: 우리 / 팀</span><span id="cams">-</span></div>
+    <div class="row"><span class="k">포탑이 보는 곳</span><span id="aim">-</span></div>
+  </div>
+  <div class="box"><div class="k">판단</div><div id="decision">-</div></div>
+  <div class="box">
+    <div class="row"><span class="k">실제 적 (판단에는 안 씀)</span><span id="truth">-</span></div>
+  </div>
+  <div class="box">
+    <div class="row"><span class="k">판 점수</span><span id="score" style="font-weight:bold">-</span></div>
+    <div class="row"><span class="k">실제 L1 (포신 ±10°·보임·사거리)</span><span id="strue">-</span></div>
+    <div class="row"><span class="k">팀 L1급 / L2급 / 끼임</span><span id="steam">-</span></div>
+  </div>
+  <div class="box leg">
+    <div><span style="background:#ffe066"></span>L3급 <span style="background:#ffa040"></span>L2급 <span style="background:#ff3030"></span>L1급 (팀 위험도)</div>
+    <div><span style="background:#4fc3f7"></span>계획 경로 <span style="background:#fff"></span>지나온 길 <span style="background:#7cfc00"></span>우리 전차·카메라 시야 <span style="background:#ff9f1a"></span>팀이 쓰는 카메라 방향(점선)</div>
+    <div><span style="background:#ff4040"></span>실제 적·포신 <span style="background:#ff9f1a"></span>팀이 본 적·포신 <span style="background:#b388ff"></span>E18 예측 (원 = 95% 범위, 점 = 예측 자리 1~10초 뒤) <span style="background:#00e5ff"></span>포탑 목표 방향(점선)</div>
+    <div style="margin-top:4px">
+      <label><input type="checkbox" id="showRisk" checked>위험도</label>
+      <label><input type="checkbox" id="showTruth" checked>실제 적</label>
+      <label><input type="checkbox" id="showE18" checked>E18</label>
+    </div>
+  </div>
+  <div class="k" id="src"></div>
+</div>
+<script>
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+const S = 2.2, PAD = 0;           // 1 m = 2.2 px
+const P = (x, z) => [x * S, cv.height - z * S];
+const off = document.createElement("canvas"); off.width = 150; off.height = 150;
+const og = off.getContext("2d");
+let meta = null, frame = null, route = null, riskSeq = null, routeId = null, track = [], l1time = 0, lastT = null;
+let replay = null, idx = 0, playing = false;
+
+function riskImage(b64) {
+  const bin = atob(b64), img = og.createImageData(150, 150);
+  for (let iz = 0; iz < 150; iz++) for (let ix = 0; ix < 150; ix++) {
+    const v = bin.charCodeAt(iz * 150 + ix) / 255, o = ((149 - iz) * 150 + ix) * 4;
+    if (v < (meta.T3 || 0.01)) { img.data[o + 3] = 0; continue; }
+    let c = v >= meta.T1 ? [255, 48, 48] : v >= meta.T2 ? [255, 160, 64] : [255, 224, 102];
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2];
+    img.data[o + 3] = Math.round(70 + 150 * Math.min(1, v));
+  }
+  og.putImageData(img, 0, 0);
+}
+
+function tri(x, z, h, col, size) {
+  const [px, pz] = P(x, z), a = h * Math.PI / 180;
+  g.save(); g.translate(px, pz); g.rotate(a); g.fillStyle = col;
+  g.beginPath(); g.moveTo(0, -size); g.lineTo(size * 0.6, size * 0.7); g.lineTo(-size * 0.6, size * 0.7); g.closePath(); g.fill();
+  g.restore();
+}
+function ray(x, z, az, len, col, w) {
+  const [a, b] = P(x, z), r = az * Math.PI / 180, [c, d] = P(x + len * Math.sin(r), z + len * Math.cos(r));
+  g.strokeStyle = col; g.lineWidth = w || 2; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke();
+}
+
+function draw() {
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "#2b372b"; g.fillRect(0, 0, cv.width, cv.height);
+  if (!meta) return;
+  g.strokeStyle = "#3a463a"; g.lineWidth = 1;
+  for (let m = 0; m <= 300; m += 50) { let [a] = P(m, 0); g.beginPath(); g.moveTo(a, 0); g.lineTo(a, cv.height); g.stroke();
+    let [, b] = P(0, m); g.beginPath(); g.moveTo(0, b); g.lineTo(cv.width, b); g.stroke(); }
+  if (document.getElementById("showRisk").checked && riskSeq !== null) {
+    g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, 300 * S, 300 * S);
+  }
+  // 적 영역
+  g.strokeStyle = "#ff6b6b"; g.setLineDash([6, 4]); g.lineWidth = 2;
+  if (meta.area.r) { const [a, b] = P(meta.area.c[0], meta.area.c[1]); g.beginPath(); g.arc(a, b, meta.area.r * S, 0, 7); g.stroke(); }
+  else if (meta.area.poly) { g.beginPath(); meta.area.poly.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.stroke(); }
+  g.setLineDash([]);
+  // 장애물
+  for (const [x0, x1, z0, z1, k] of meta.boxes) {
+    const [a, b] = P(x0, z1); g.fillStyle = k === "Tree" ? "#4e7d3a" : k === "House" ? "#8d6e63" : "#9e9e9e";
+    g.fillRect(a, b, (x1 - x0) * S, (z1 - z0) * S);
+  }
+  // 출발 도착
+  const [sx, sz] = P(...meta.start), [fx, fz] = P(...meta.finish);
+  g.fillStyle = "#4caf50"; g.fillRect(sx - 6, sz - 6, 12, 12); g.fillStyle = "#e040fb"; g.fillRect(fx - 6, fz - 6, 12, 12);
+  g.fillStyle = "#fff"; g.font = "12px sans-serif"; g.fillText("출발", sx + 8, sz + 4); g.fillText("도착", fx + 8, fz + 4);
+  // 계획 경로
+  if (route && route.length) { g.strokeStyle = "#4fc3f7"; g.lineWidth = 2; g.beginPath();
+    route.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
+  // 지나온 길 (칸 단계 색)
+  for (let i = 1; i < track.length; i++) { const [x0, z0] = track[i - 1], [x1, z1, lv] = track[i];
+    g.strokeStyle = ["#ffffff", "#ffe066", "#ffa040", "#ff3030"][lv > 0 ? lv : 0] || "#fff"; g.lineWidth = 3;
+    const [a, b] = P(x0, z0), [c, d] = P(x1, z1); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+  if (!frame) return;
+  const f = frame, tm = f.team || {};
+  // E18
+  if (document.getElementById("showE18").checked && tm.e18 && tm.e18.length) {
+    for (const [x, z, r] of tm.e18) {          // 95% 범위 원
+      const [a, b] = P(x, z); g.strokeStyle = "rgba(179,136,255,0.55)"; g.lineWidth = 1.2; g.beginPath(); g.arc(a, b, Math.max(3, r * S), 0, 7); g.stroke(); }
+    g.strokeStyle = "#d1b3ff"; g.lineWidth = 1.5; g.beginPath();          // 예측 자리(원 가운데)를 시간 순서로 잇는 선
+    tm.e18.forEach(([x, z], i) => { const [a, b] = P(x, z); if (i) g.lineTo(a, b); else g.moveTo(a, b); }); g.stroke();
+    const n = tm.e18.length;
+    tm.e18.forEach(([x, z], i) => { const [a, b] = P(x, z);              // 예측 자리 점 (1초 뒤 -> 10초 뒤, 진할수록 가까운 시점)
+      g.fillStyle = `rgba(230,210,255,${1 - 0.6 * i / Math.max(1, n - 1)})`; g.strokeStyle = "#5e35b1"; g.lineWidth = 1;
+      g.beginPath(); g.arc(a, b, 4, 0, 7); g.fill(); g.stroke(); });
+    g.font = "11px sans-serif"; g.fillStyle = "#e6d2ff";
+    for (const i of n > 1 ? [0, n - 1] : [0]) { const [a, b] = P(tm.e18[i][0], tm.e18[i][1]); g.fillText(`${i + 1}초`, a + 6, b - 6); }
+  }
+  // 팀이 본 적
+  if (tm.obs) { const [a, b] = P(tm.obs[0], tm.obs[1]); g.fillStyle = "#ff9f1a"; g.beginPath(); g.arc(a, b, 6, 0, 7); g.fill();
+    if (tm.obs[2] !== null && tm.obs[2] !== undefined) ray(tm.obs[0], tm.obs[1], tm.obs[2], 60, "#ff9f1a", 2); }
+  // 실제 적
+  if (document.getElementById("showTruth").checked && f.enemy) { const [x, z, body, gun] = f.enemy;
+    if (body !== null) tri(x, z, body, "rgba(255,64,64,0.85)", 9); else { const [a, b] = P(x, z); g.fillStyle = "#ff4040"; g.beginPath(); g.arc(a, b, 6, 0, 7); g.fill(); }
+    if (gun !== null) ray(x, z, gun, 90, "rgba(255,64,64,0.9)", 2); }
+  // 우리 전차 + 카메라 시야
+  const [ux, uz, uh] = f.us;
+  if (f.view !== null) { const h = (meta.hfov || 48.7) / 2; const [a, b] = P(ux, uz);
+    g.fillStyle = "rgba(124,252,0,0.10)"; g.beginPath(); g.moveTo(a, b);
+    for (let d = -h; d <= h; d += 2) { const r = (f.view + d) * Math.PI / 180; const [c, e] = P(ux + 220 * Math.sin(r), uz + 220 * Math.cos(r)); g.lineTo(c, e); }
+    g.closePath(); g.fill(); ray(ux, uz, f.view, 30, "#7cfc00", 2); }
+  if (tm.cam !== null && tm.cam !== undefined) {   // 팀 가상 인식이 쓰는 우리 카메라 방향 (주황 점선)
+    const [a0, b0] = P(ux, uz), r0 = tm.cam * Math.PI / 180, [c0, e0] = P(ux + 60 * Math.sin(r0), uz + 60 * Math.cos(r0));
+    g.save(); g.setLineDash([5, 4]); g.strokeStyle = "#ff9f1a"; g.lineWidth = 2; g.beginPath(); g.moveTo(a0, b0); g.lineTo(c0, e0); g.stroke(); g.restore(); }
+  if (f.aim && f.aim.az !== undefined && f.aim.az !== null) {   // 포탑 목표 방향 (청록 점선)
+    const [a0, b0] = P(ux, uz), r0 = f.aim.az * Math.PI / 180, [c0, e0] = P(ux + 90 * Math.sin(r0), uz + 90 * Math.cos(r0));
+    g.save(); g.setLineDash([2, 4]); g.strokeStyle = "#00e5ff"; g.lineWidth = 2; g.beginPath(); g.moveTo(a0, b0); g.lineTo(c0, e0); g.stroke(); g.restore(); }
+  tri(ux, uz, uh, f.wait ? "#ffeb3b" : "#7cfc00", 10);
+}
+
+const ST = { OK: "관측·예측", LOST_PRIOR: "완전 놓침 (가능한 자리 평균)", NO_KNOWN_THREAT: "아직 못 봄", NO_INPUT: "입력 없음" };
+const MD = { observed: "포신 관측", toward_own: "포신이 우리를 향한다고 가정", unknown: "포신 모름" };
+const LV = ["없음", "L3급", "L2급", "L1급"];
+function panel() {
+  const f = frame; if (!f) return; const tm = f.team || {};
+  document.getElementById("t").textContent = f.t.toFixed(1) + " 초" + (f.limit ? ` / 제한 ${f.limit.toFixed(0)}초` : "");
+  document.getElementById("slack").textContent = f.slack === null || f.slack === undefined ? "-" : f.slack.toFixed(0) + " 초";
+  document.getElementById("phase").textContent = (f.wait ? "서서 기다림" : "달림") + (f.phase ? ` (${f.phase})` : "");
+  const lv = f.level === "" || f.level === null || f.level === undefined ? -1 : +f.level;
+  const el = document.getElementById("level"); el.textContent = lv < 0 ? "모름" : LV[lv]; el.className = lv < 0 ? "" : "lv" + lv;
+  document.getElementById("tstatus").textContent = ST[tm.status] || tm.status || "-";
+  document.getElementById("tmode").textContent = MD[tm.mode] || "-";
+  document.getElementById("trisk").textContent = tm.own === null || tm.own === undefined ? "-" : tm.own.toFixed(2);
+  document.getElementById("tvis").textContent = tm.vis === undefined ? "-" : (tm.vis ? "보임" : "안 보임") + (tm.why ? ` (${tm.why})` : "");
+  document.getElementById("seen").textContent = f.seen ? "보임" : "안 보임";
+  document.getElementById("aim").textContent = f.aim ? `${f.aim.mode} -> ${f.aim.az.toFixed(0)}°` : "-";
+  document.getElementById("cams").textContent = `${f.view === null ? "-" : f.view.toFixed(0) + "°"} / ${tm.cam === null || tm.cam === undefined ? "-" : tm.cam.toFixed(0) + "° (" + (tm.cam_src === "info" ? "/info" : "/get_action") + ")"}`;
+  document.getElementById("decision").textContent = f.decision || "-";
+  if (f.enemy) { const dx = f.enemy[0] - f.us[0], dz = f.enemy[1] - f.us[1], br = (Math.atan2(-dx, -dz) * 180 / Math.PI + 360) % 360;
+    const off = f.enemy[3] === null ? null : Math.abs(((f.enemy[3] - (Math.atan2(dx, dz) * 180 / Math.PI) + 540) % 360) - 180);
+    const offTo = f.enemy[3] === null ? null : Math.abs(((f.enemy[3] - br + 540) % 360) - 180);
+    document.getElementById("truth").textContent = `(${f.enemy[0].toFixed(0)}, ${f.enemy[1].toFixed(0)}) ${Math.hypot(dx, dz).toFixed(0)} m, 포신이 우리에게서 ${offTo === null ? "-" : offTo.toFixed(0) + "°"}`; }
+  const sc = f.score;
+  if (sc) {
+    const el2 = document.getElementById("score");
+    el2.textContent = sc.total.toFixed(1) + " 점" + (sc.done ? " (도착)" : " (진행 중, 도착 +100 은 도착 때)");
+    el2.style.color = sc.total >= 80 ? "#8fd18f" : sc.total >= 40 ? "#ffe066" : "#ff6b6b";
+    const st = document.getElementById("strue");
+    st.textContent = sc.true_l1.toFixed(1) + " 초 (-" + (sc.true_l1 * 20).toFixed(0) + ")" + (sc.true_now ? "  ← 지금 실제 L1" : "");
+    st.className = sc.true_now ? "lv3" : "";
+    document.getElementById("steam").textContent = `${sc.team_l1.toFixed(1)}초 (-${(sc.team_l1 * 5).toFixed(0)}) / ${sc.team_l2.toFixed(1)}초 (-${sc.team_l2.toFixed(0)}) / ${sc.stuck}번`;
+  }
+}
+
+function addTrack(f) {
+  const lv = f.level === "" || f.level === null || f.level === undefined ? 0 : +f.level;
+  if (lastT !== null && lv === 3) l1time += Math.max(0, f.t - lastT);
+  lastT = f.t; track.push([f.us[0], f.us[1], lv]);
+}
+
+async function live() {
+  try {
+    const r = await fetch(`/state?seq=${riskSeq}&route=${routeId}`); const s = await r.json();
+    if (!meta) { meta = s.meta; title(); }
+    if (s.risk) riskImage(s.risk);
+    if (s.route) route = s.route;
+    if (s.frame) {
+      if (frame && s.frame.t < frame.t - 3) { track = []; l1time = 0; lastT = null; }
+      if (!frame || s.frame.t !== frame.t) addTrack(s.frame);
+      frame = s.frame; riskSeq = frame.risk_seq; routeId = frame.route_id;
+    }
+    draw(); panel();
+    document.getElementById("src").textContent = "실시간 (0.5초마다)";
+  } catch (e) { document.getElementById("src").textContent = "서버 연결 끊김: " + e; }
+  setTimeout(live, 500);
+}
+
+function title() {
+  document.getElementById("title").textContent = `M5 원거리 시험 - ${meta.map}, 적 영역 ${meta.area.r ? `(${meta.area.c}) r ${meta.area.r} m` : "다각형"}`;
+}
+
+function seek(i) {
+  idx = Math.max(0, Math.min(replay.length - 1, i));
+  track = []; l1time = 0; lastT = null; route = null; let riskAt = null;
+  for (let k = 0; k <= idx; k++) { const f = replay[k];
+    if (f.reset) { track = []; l1time = 0; lastT = null; continue; }
+    if (f.route) route = f.route; if (f.risk) riskAt = f.risk; addTrack(f); }
+  if (riskAt) { riskImage(riskAt); riskSeq = 1; } else riskSeq = null;
+  frame = replay[idx];
+  document.getElementById("slider").value = idx;
+  document.getElementById("tlab").textContent = ` ${frame.t.toFixed(1)}초 / ${replay[replay.length - 1].t.toFixed(1)}초`;
+  draw(); panel();
+}
+
+// 셀49-16: 화면은 시뮬레이터 서버와 따로 도는 프로그램. 가장 새 판을 따라가며 0.7초마다 새 틱을 받아 옴
+let curFile = null, follow = true;
+async function poll() {
+  try {
+    const r = await fetch(`/frames?since=${replay ? replay.length : 0}&file=${curFile || ""}`); const s = await r.json();
+    if (!s.file) { document.getElementById("src").textContent = "아직 기록 없음 - 시뮬레이터 서버를 켜고 판을 시작하면 바로 뜹니다"; return; }
+    if (s.file !== curFile) {                 // 새 판 -> 처음부터
+      curFile = s.file; replay = []; meta = null; idx = 0; frame = null; route = null; riskSeq = null; track = [];
+      follow = true; document.getElementById("follow").checked = true;
+    }
+    if (s.meta && !meta) { meta = s.meta; title(); }
+    const n0 = replay.length;
+    for (const f of s.frames) replay.push(f);
+    const sl = document.getElementById("slider"); sl.max = Math.max(0, replay.length - 1);
+    if (replay.length && meta) {
+      if (follow && replay.length !== n0) seek(replay.length - 1);
+      else if (n0 === 0) seek(0);
+      else document.getElementById("tlab").textContent = ` ${frame.t.toFixed(1)}초 / ${replay[replay.length - 1].t.toFixed(1)}초`;
+    }
+    document.getElementById("src").textContent = (s.live ? "● 실시간 진행 중: " : "끝난 판 (슬라이더·재생으로 다시 보기): ") + s.file;
+  } catch (e) { document.getElementById("src").textContent = "화면 프로그램 연결 끊김: " + e; }
+}
+function start() {
+  replay = [];
+  document.getElementById("ctl").style.display = "block";
+  const sl = document.getElementById("slider");
+  sl.oninput = () => { playT = null; follow = false; document.getElementById("follow").checked = false; seek(+sl.value); };
+  document.getElementById("follow").onchange = (e) => { follow = e.target.checked; if (follow && replay.length) seek(replay.length - 1); };
+  document.getElementById("play").onclick = () => {
+    playing = !playing; playT = null; document.getElementById("play").textContent = playing ? "⏸ 멈춤" : "▶ 재생";
+    if (playing) { follow = false; document.getElementById("follow").checked = false; if (idx >= replay.length - 1) seek(0); }
+  };
+  let wall = performance.now(), playT = null;
+  setInterval(() => {
+    const now = performance.now(), dt = (now - wall) / 1000 * +document.getElementById("speed").value; wall = now;
+    if (!playing || !frame || idx >= replay.length - 1) { playT = null; return; }
+    if (playT === null || playT < frame.t - 1e-6 || playT >= (replay[idx + 1] ? replay[idx + 1].t + 1.0 : 1e9)) playT = frame.t;   // 슬라이더로 옮긴 뒤 등
+    playT += dt;                                    // 재생 시계: 배속 x 실제 시간만큼 흐름 (0.5배 = 실제의 절반 속도)
+    let j = idx; while (j < replay.length - 1 && replay[j + 1].t <= playT) j++;
+    if (j !== idx) seek(j);
+  }, 100);
+  poll(); setInterval(poll, 700);
+}
+for (const id of ["showRisk", "showTruth", "showE18"]) document.getElementById(id).onchange = () => draw();
+start();
+</script>
+</body>
+</html>
