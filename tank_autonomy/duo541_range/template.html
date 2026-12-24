@@ -1,0 +1,169 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DUO 541 · 두 관점의 종착 범위</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1180px;padding:25px;background:#edf2f5;color:#142f42;font:15px/1.58 'Malgun Gothic',sans-serif;letter-spacing:-.02em}header,nav,article,section,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}header,nav{flex-wrap:wrap}h1{margin:4px 0 16px;font-size:28px}h2{font-size:19px;margin:8px 0}b{color:#007569}small{color:#567184}button,select{background:white;border:1px solid #cbd6dc;padding:8px 13px;color:inherit;border-radius:8px;cursor:pointer;font:inherit}button.on{color:white;background:#12645e}button:disabled{opacity:.4}nav,.card,aside{background:white;border-radius:14px;padding:17px;margin-bottom:14px}nav{padding:11px}select{max-width:100%}section,article{align-items:stretch}aside{width:39%;padding:21px}.map{width:61%;background:#112738;padding:12px 20px;color:white;border-radius:14px;margin-bottom:14px}canvas{width:100%;display:block}label{margin:0 9px 0 0}input{accent-color:#008879}.legend{font-size:13px;text-align:center}.chip{padding:12px 14px;border-radius:9px;margin:10px 0;background:#ecf6ff;border-left:4px solid #2589d4}.red{background:#fff1ee;border-color:#f8705e}.chip strong{font-size:18px}#note{background:#f0f4f6;padding:12px;border-radius:8px}.card{flex:1;min-width:0}table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:8px 5px;border-bottom:1px solid #e1e7ec}td:first-child,th:first-child{text-align:left}meter{width:88px}footer{color:#506777}p{margin:8px 0}.bar{height:9px;background:#e5eef2;margin:4px 0 10px;border-radius:10px}.bar i{display:block;height:100%;border-radius:8px}#state{font-size:14px} @media(max-width:800px){body{padding:11px}aside,.map{width:100%}section,article{display:block}h1{font-size:22px}button{padding:6px 9px}}
+</style>
+<b>DUO 541　 /　 RANGE LAB</b><h1>각도별 종착 범위와 Blue 이동 경로</h1><style>
+#lab{margin-bottom:20px}#lab .map{align-self:flex-start;position:sticky;top:8px}#lab aside{padding:16px}#lab canvas{cursor:crosshair}#lab h2{margin:0 0 5px}#lab input[type=number]{width:100%;font:inherit;border:1px solid #becfd8;border-radius:6px;padding:5px;color:#14344b}#lab label{font-size:13px;margin:0}#lab select{padding:5px}#lab .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#lab hr{border:none;border-top:1px solid #dfe6ea;margin:12px 0}#lab .line{flex-wrap:wrap}#lab input[type=range]{width:100%}#lab td,#lab th{padding:4px}#readout{background:#19394b;border-radius:8px;padding:10px;margin:6px 0}#lab .warn{color:#9a5100}#lab button{padding:4px 9px}#lab .legend{padding:8px 0}#lab .map select{color:#17374d}#lab [hidden]{display:none}@media(max-width:800px){#lab .map{position:static}}
+</style>
+<div id="lab">
+<nav><div><b>01　조건 실험</b>　<select id="caseNo"></select> <button id="reset">기록값 복원</button></div><div><button id="asB" class="on">Blue 관점</button> <button id="asR">가상 Red 관점</button></div></nav>
+<section>
+<div class="map"><div class="line"><label>지도 클릭　<select id="edit"><option value="a">수행 위치 이동</option><option value="b">상대 위치 이동</option><option value="inspect">통과 비율 확인</option></select></label><label><input type="checkbox" checked id="heat"> 통과 빈도</label><label><input type="checkbox" id="traces" checked> 궤적</label></div>
+<canvas id="zone" width="1280" height="1280"></canvas>
+<div class="legend">실선 원 · 설정각　 /　점선 원 · 각도 변화　 /　노란 × · 원기록 종착점</div>
+<div id="readout"></div><div class="line"><label>Blue 출발 방향　<select id="dir"><option value="all">전체</option><option value="n">북쪽</option><option value="nw">북서쪽</option></select></label><label>강조 기준　<select id="limit"><option>20</option><option selected>30</option><option>50</option><option>75</option></select> % 이상</label></div>
+<p id="routes"></p><div class="legend">노란 칸 · 자주 통과　 /　주황 테두리 · 설정각 원과 겹침　 /　S · 출발점</div></div>
+<aside>
+<h2 id="side">수행 조건</h2><small>지도를 클릭하면 높이 Y는 지형 자료로 추정합니다.</small>
+<div class="fields" id="xyz"></div>
+<hr><div class="line"><strong>Turret Y 조절</strong><span id="pitchout"></span></div>
+<input type="range" min="-8" max="17" step=".01" id="slider">
+<div class="fields"><label>Turret X (°)<input type="number" step=".1" id="yaw"></label><label>Turret Y (°)<input type="number" step=".01" id="pitch"></label><label>각도 간격 (°)<select id="step"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label></div>
+<div class="line"><div><button id="minus">− 한 칸</button> <button id="plus">+ 한 칸</button></div><label>변동 폭 ± <select id="tol"><option>0</option><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select> °</label></div>
+<div id="estimate"></div><table><thead><tr><th>Y (°)</th><th>중심 X, Z</th><th>반경 m</th><th>±1° 사례</th></tr></thead><tbody id="sweep"></tbody></table>
+<small id="caution"></small>
+<hr><b>경로와 겹치는 구간</b><p id="overlap"></p><small>한 경로당 각 15 m 칸을 한 번만 셉니다. 이동 방향은 출발점에서 처음 15 m 벗어났을 때 기준입니다. 북쪽은 330°~30°, 북서쪽은 270°~330°입니다. 칸을 클릭해 개별 비율을 볼 수 있습니다.</small>
+</aside></section>
+<details class="card"><summary>계산 방식과 해석할 때 주의할 점</summary>
+<p>수평거리, 높이 차, 수평각과 상대 방위 차이, 포탑 Y각, 수행 위치를 Extra Trees 64개 트리에 입력합니다. 각 트리가 예측한 변위를 평균해 지도 좌표로 돌려놓고, 트리 간 산포에 실행별 검증에서 구한 보정 계수를 곱해 목표 80% 반경을 표시합니다. 전체 145건으로 다시 학습한 실험 화면은 아래의 검증 화면과 수치가 다릅니다.</p>
+<p>설정각을 중심으로 지정한 간격과 양 끝 각도를 계산합니다. 점선은 각 각도의 별도 예측입니다. 모든 원을 합친 범위에는 별도의 포함률이 보장되지 않습니다. ±1° 사례는 수평거리 차 25 m, 고도차 차이 9 m, 상대 방위 오차 차이 20° 이내에서 각도 차가 1° 이내인 기록 수입니다. 지형은 입력 높이 보간용이며 장애물 충돌을 계산하지 않습니다.</p>
+<p>출발점 (200,100) 주변 5 m 안에서 3초 이내에 관측을 시작한 Blue 주행 중 15 m 이상 벗어난 18개 경로를 사용합니다. 각 칸 안에서 Q_OK 좌표가 관측된 비율이며 출발점 주변은 자연히 높습니다. 경로 길이가 서로 다르고 같은 사용자의 반복 실험이므로 미래 통과나 명중 확률로 해석할 수 없습니다. 조건을 바꿔도 경로는 원래 좌표에 고정됩니다. Red는 실제 관측 결과가 없는 가상 사례입니다.</p></details>
+</div>
+<header><div><b>02　기록 검증과 실시간 연동</b><h1>두 관점의 예상 종착 범위</h1></div><div><button id="past" class="on">기록 145건</button> <button id="now">실시간</button></div></header>
+<nav><div><button id="prev">‹</button> <select id="pick"></select> <button id="next">›</button></div><span id="state"></span></nav>
+<section><div class="map"><label><input id="blue" type="checkbox" checked>Blue</label><label><input id="red" type="checkbox" checked>Red 가정</label><label><input id="end" type="checkbox" checked>보고 지점</label><label><input id="bg" type="checkbox" checked>지형</label><canvas width="1280" height="1280" id="map"></canvas><div class="legend">● 물체 위치　 + 예상 중심　 ○ 추정 반경　 × 실제 보고 (Blue 기록)</div></div><aside><div id="desc"></div><p id="note"></p><small id="rule"></small></aside></section>
+<article><div class="card"><b>동일한 표본 비교</b><h2>Blue 123건 · 실행별 교차검증</h2><div id="compare"></div><small>같은 실행의 행을 통째로 제외하고 평가했습니다. 평균 오차와 반경은 작을수록, 포함률은 목표 80%에 가까울수록 좋습니다.</small></div>
+<div class="card"><b>거리별 결과</b><h2>Blue 전체 145건 · 탐색용</h2><table><thead><tr><th>거리(m)</th><th>원 안 / 전체</th><th>포함률</th><th>평균 오차</th></tr></thead><tbody id="bins"></tbody></table></div></article>
+<footer>표시된 비율은 보고 좌표가 원 안에 들어온 비율입니다. 명중률이 아닙니다. MARK 69건과 결과 직전 관측 PROXY 76건을 같은 비중으로 사용했습니다. Red의 실제 종착 결과는 없으며 Red 원은 검증되지 않았습니다. 지형은 참고 배경입니다.</footer>
+<script>
+const rows=__DATA__,metrics=__METRICS__,img=new Image(),$=id=>document.getElementById(id),g=$('map').getContext('2d'),fmt=n=>n.toFixed(1),xy=p=>[p[0],p[2]],coord=p=>p.map(fmt).join(', '),X=x=>48+1.9*x,Y=z=>591-1.9*z;
+let realtime=false,cur=rows[139],busy=false;
+for(let r of rows){let o=document.createElement('option');o.textContent='#'+r.id+' · '+r.src+' · '+fmt(r.dist)+' m';$('pick').append(o)}
+function graph(){
+let s='';for(let [label,key,unit,max] of [['중심 오차','mean_error','m',40],['평균 반경','mean_radius','m',45],['원 포함률','coverage','%',100]]){
+s+='<strong>'+label+'</strong>';for(let i of [2,1]){let m=metrics[i][key];s+='<div class="line"><small>'+(i===1?'Extra Trees':'KNN')+'</small><b>'+m.toFixed(2)+unit+'</b></div><div class="bar"><i style="background:'+(i===1?'#008c7b':'#95a8ba')+';width:'+m/max*100+'%"></i></div>'}}
+$('compare').innerHTML=s;$('bins').innerHTML=metrics.slice(-7).map(m=>'<tr><td>'+m.group+'–'+(+m.group+10)+'</td><td>'+m.inside+' / '+m.total+'</td><td>'+m.coverage.toFixed(1)+'%</td><td>'+m.mean_error.toFixed(1)+'m</td></tr>').join('')}
+function draw(){
+g.setTransform(2,0,0,2,0,0);g.fillStyle='#112738';g.fillRect(0,0,640,640);
+if(img.naturalWidth&&$('bg').checked)g.drawImage(img,48,21,570,570);
+g.font='13px sans-serif';g.fillStyle='#d0e1ec';
+for(let n=0;n<=300;n+=50){g.textAlign='center';g.fillText(n,X(n),613);g.textAlign='right';g.fillText(n,39,Y(n)+4);g.fillRect(X(n),21,.3,570);g.fillRect(48,Y(n),570,.3)}
+g.fillText('Z',36,13);g.fillText('X',635,615);if(!cur||cur.reason)return;
+g.save();g.beginPath();g.rect(48,21,570,570);g.clip();
+function cross(p,color,diag){let x=X(p[0]),y=Y(p[1]);g.save();g.translate(x,y);if(diag)g.rotate(Math.PI/4);g.strokeStyle=color;g.lineWidth=3;g.beginPath();g.moveTo(-8,0);g.lineTo(8,0);g.moveTo(0,-8);g.lineTo(0,8);g.stroke();g.restore()}
+for(let [id,col] of [['blue','#54c9ff'],['red','#ff8b72']]){
+ let q=cur[id];if(!$(id).checked||!q?.center)continue;
+ g.beginPath();g.arc(X(q.center[0]),Y(q.center[1]),1.9*q.radius,0,Math.PI*2);g.fillStyle=col+'36';g.fill();g.strokeStyle=col;g.lineWidth=2;g.setLineDash(id==='red'?[6,4]:[]);g.stroke();g.setLineDash([]);cross(q.center,col,false)}
+for(let [p,col,name] of [[cur.a,'#2085cf','B'],[cur.b,'#df5140','R']]){g.beginPath();g.arc(X(p[0]),Y(p[2]),10,0,7);g.fillStyle=col;g.fill();g.fillStyle='white';g.font='bold 13px sans-serif';g.textAlign='center';g.fillText(name,X(p[0]),Y(p[2])+4)}
+if(!realtime&&$('end').checked)cross(xy(cur.c),'#ffdf67',true);g.restore()}
+function detail(){
+ draw();$('rule').textContent=realtime?'실제 양쪽 위치와 포탑 각도를 입력합니다. 80m 이상 150m 미만에서만 표시하며, 유사 표본 5건 미만인 쪽은 보류합니다.':'Red는 두 위치를 바꾸고 수평각에 180°를 더한 가상 사례입니다. 수직각은 유지합니다. 같은 실행은 학습과 반경 보정에서 제외했습니다. 유사 표본이 부족한 추정치도 검토용으로 보여 줍니다.';
+ if(!cur||cur.reason){$('state').textContent='LIVE';$('desc').textContent=cur?.reason||'연결 대기';$('note').textContent='현재 표시할 원이 없습니다.';return}
+ $('state').textContent=(realtime?'LIVE':'EP '+cur.ep)+'　·　거리 '+fmt(cur.dist)+'m';
+ let s='<b>'+(realtime?'실시간 관측':'검증 기록 #'+cur.id+' · '+cur.src)+'</b>';
+ for(let [id,name,p] of [['blue','Blue',cur.a],['red','Red 가정',cur.b]]){
+ let q=cur[id];s+='<div class="chip '+id+'"><strong>'+name+'</strong><br>위치 ('+coord(xy(p))+')<br>'+(q.center?'예상 중심 ('+coord(q.center)+')<br>반경 <strong>'+fmt(q.radius)+' m</strong>':'범위 표시 보류')+'<br><small>유사 사례 '+q.n+'건'+(q.n<5?' · 표본 부족':'')+'</small></div>'}
+ $('desc').innerHTML=s;
+ $('note').textContent=realtime?'Blue · Red 각각의 조건부 추정입니다. 기존 주행 명령은 그대로 유지됩니다.':$('end').checked?'Blue 보고 '+cur.obj+' ('+coord(xy(cur.c))+') · 중심 오차 '+fmt(cur.blue.err)+'m · '+(cur.blue.ok?'원 안':'원 밖'):'보고 좌표를 숨겼습니다.'}
+function pick(i){i=(i+rows.length)%rows.length;$('pick').selectedIndex=i;cur=rows[i];detail()}
+async function poll(){if(!realtime||busy)return;busy=true;let q;try{q=await(await fetch('/live')).json()}catch{q={reason:'연동 서버 응답 없음'}}busy=false;if(realtime){cur=q;detail()}}
+function mode(on){realtime=on;for(let k of ['prev','next','pick','end'])$(k).disabled=on;$('past').className=on?'':'on';$('now').className=on?'on':'';if(on){cur=null;detail();poll()}else pick($('pick').selectedIndex)}
+$('prev').onclick=()=>pick(cur.id-2);$('next').onclick=()=>pick(cur.id);$('pick').onchange=()=>pick($('pick').selectedIndex);$('past').onclick=()=>mode(false);$('now').onclick=()=>mode(true);
+for(let id of ['blue','red','end','bg'])$(id).onchange=detail;
+if(location.protocol==='file:'){$('now').disabled=true;$('now').title='duo541/drive.py 실행 후 5419 포트에서 사용'}else setInterval(poll,650);
+img.onload=draw;img.src='data:image/jpeg;base64,__IMAGE__';graph();pick(139)
+const forest=__FOREST__,terrain=__TERRAIN__,ctx=$('zone').getContext('2d'),rad=Math.PI/180,keys=['ax','ay','az','bx','by','bz'],wrap=v=>((v%360+540)%360)-180;
+let redSide=false,cell=null;
+function heightAt(x,z){
+ let u=x*256/300,v=z*256/300,i=Math.min(255,Math.floor(u)),j=Math.min(255,Math.floor(v)),k=i+j*257,d=terrain.dem;
+ const mix=n=>(1-u+i)*d[n]+(u-i)*d[n+1];return (((1-v+j)*mix(k)+(v-j)*mix(k+257))/100).toFixed(2)
+}
+function infer(a,b,yaw,pitch){
+ let [x,y,z]=a,dx=b[0]-x,dz=b[2]-z,v=[Math.hypot(dx,dz),b[1]-y,wrap(yaw-Math.atan2(dx,dz)/rad),pitch,y,x,z],f=v.map(Math.fround);
+ let pts=forest.trees.map(t=>{let n=t[0];while(n[0]>=0)n=t[f[n[0]]<=n[1]?n[2]:n[3]];return n.slice(1)});
+ let avg=fn=>pts.reduce((s,p)=>s+fn(p),0)/pts.length,u=avg(p=>p[0]),w=avg(p=>p[1]),s=Math.sin(yaw*rad),c=Math.cos(yaw*rad);
+ let radius=forest.scale*Math.max(10,Math.sqrt(avg(p=>(p[0]-u)**2+(p[1]-w)**2)));
+ let ref=forest.ref.filter(t=>Math.abs(t[0]-v[0])<=25&&Math.abs(t[1]-v[1])<=9&&Math.abs(wrap(t[2]-v[2]))<=20);
+ return {x:x+c*u+s*w,z:z+c*w-s*u,r:radius,p:pitch,n:ref.filter(t=>Math.abs(t[3]-pitch)<=1).length}
+}
+function sector(x,z){return Math.floor(Math.min(x,299.999)/15)+20*Math.floor(Math.min(z,299.999)/15)}
+function refresh(){
+ let g=ctx;g.setTransform(2,0,0,2,0,0);g.fillStyle='#112738';g.fillRect(0,0,640,640);
+ if(img.naturalWidth)g.drawImage(img,48,21,570,570);
+ g.font='12px sans-serif';g.fillStyle='#d0e1ec';
+ for(let n=0;n<=300;n+=50){g.textAlign='center';g.fillText(n,X(n),611);g.textAlign='right';g.fillText(n,39,Y(n)+4);g.fillRect(X(n),21,.4,570);g.fillRect(48,Y(n),570,.4)}
+ g.fillText('Z',36,13);g.fillText('X',634,612);
+ let tr=terrain.tracks.filter(t=>$('dir').value==='all'||($('dir').value==='n'?(t.h>=330||t.h<30):t.h>=270&&t.h<330)),freq=Array(400).fill(0);
+ g.save();g.beginPath();g.rect(48,21,570,570);g.clip();
+ for(let t of tr){
+  let seen=new Set();g.beginPath();for(let [x,z] of t.p){seen.add(sector(x,z));g.lineTo(X(x),Y(z))}
+  if($('traces').checked){g.strokeStyle='#cff4ff59';g.lineWidth=1;g.stroke()}
+  for(let k of seen)freq[k]++
+ }
+ let keysAll=[...keys,'yaw','pitch'],values=keysAll.map(k=>$(k).valueAsNumber),a=values.slice(0,3),b=values.slice(3,6),yaw=values[6],p=values[7],tol=+$('tol').value,step=+$('step').value;
+ let d=Math.hypot(...a.map((u,i)=>b[i]-u)),bad=!values.every(Number.isFinite)||[a,b].some(v=>[v[0],v[2]].some(u=>u<0||u>300)),row=rows[+$('caseNo').value],reason=bad?'좌표와 각도를 확인하세요. X와 Z 범위는 0~300입니다.':d<80||d>=150?'3D 거리 '+fmt(d)+' m · 80 m 이상 150 m 미만에서 표시합니다.':p< -8||p>17?'Y각을 −8°~17° 사이로 입력하세요.':'';
+ let arr=[],q=null;
+ if(!reason){
+  let offsets=new Set([0,-tol,tol]);for(let i=step;i<tol;i+=step){offsets.add(-i);offsets.add(i)}
+  arr=[...offsets].sort((a,b)=>a-b).map(o=>infer(a,b,yaw,p+o));q=arr.find(t=>t.p===p)
+ }
+ let hot=[],over=[],count=0;
+ freq.forEach((n,k)=>{
+  let x=k%20*15,z=Math.floor(k/20)*15,box=[X(x),Y(z+15),28.5,28.5],pass=n/tr.length,overlaps=q&&Math.hypot(Math.max(0,Math.abs(x+7.5-q.x)-7.5),Math.max(0,Math.abs(z+7.5-q.z)-7.5))<=q.r;
+  if(n&&$('heat').checked){g.fillStyle='rgba(255,213,66,'+(.08+.63*pass)+')';g.fillRect(...box)}
+  if(n&&pass*100>=+$('limit').value){hot.push(k);if(overlaps)over.push(k);if($('heat').checked){g.strokeStyle=overlaps?'#ff6930':'#ffde60';g.lineWidth=overlaps?3:1;g.strokeRect(...box)}}
+  if(k===cell){g.lineWidth=2;g.strokeStyle='white';g.strokeRect(...box)}
+ })
+ function desc(k){return 'X '+(k%20*15)+'–'+(k%20*15+15)+' / Z '+Math.floor(k/20)*15+'–'+(Math.floor(k/20)*15+15)+' · '+freq[k]+'/'+tr.length+' ('+Math.round(100*freq[k]/tr.length)+'%)'}
+ $('readout').textContent=cell===null?'지도 클릭을 ‘통과 비율 확인’으로 바꾸고 원하는 칸을 선택하세요.':desc(cell);
+ $('routes').textContent='Blue 경로 '+tr.length+'개 · 기준 이상 '+hot.length+'칸 · 원과 겹침 '+over.length+'칸';
+ $('overlap').innerHTML=!q?'예측 대기':over.length?over.sort((a,b)=>freq[b]-freq[a]).slice(0,3).map(desc).join('<br>'):'강조 기준에 해당하는 칸과 겹치지 않습니다.';
+ function dot(x,z,color,txt){g.beginPath();g.arc(X(x),Y(z),9,0,7);g.fillStyle=color;g.fill();g.fillStyle='white';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(txt,X(x),Y(z)+4)}
+ dot(200,100,'#39555d','S');
+ let color=redSide?'#ff856f':'#51d3ff';
+ if(q){
+  count=tr.filter(t=>t.p.some(([x,z])=>Math.hypot(x-q.x,z-q.z)<=q.r)).length;
+  for(let t of [...arr.filter(t=>t!==q),q]){
+   g.strokeStyle=t===q?color:t.p<p?'#a4f8b3':'#ddaaff';g.lineWidth=t===q?2.5:1.2;g.setLineDash(t===q?[]:[5,4]);g.beginPath();g.arc(X(t.x),Y(t.z),t.r*1.9,0,7);g.stroke();g.setLineDash([]);g.fillStyle=g.strokeStyle;
+   if(t===q){g.fillStyle=color+'32';g.fill();g.fillStyle=color}g.fillRect(X(t.x)-3,Y(t.z)-3,6,6)
+  }
+  if(!redSide&&values.every((v,i)=>Math.abs(v-[...row.a.slice(0,3),...row.b,...row.a.slice(3)][i])<.00001)){
+   let x=X(row.c[0]),y=Y(row.c[2]);g.strokeStyle='#ffeb55';g.beginPath();g.moveTo(x-7,y-7);g.lineTo(x+7,y+7);g.moveTo(x+7,y-7);g.lineTo(x-7,y+7);g.stroke()
+  }
+ }
+ if(!bad){g.beginPath();g.moveTo(X(a[0]),Y(a[2]));g.lineTo(X(a[0])+46*Math.sin(yaw*rad),Y(a[2])-46*Math.cos(yaw*rad));g.strokeStyle=color;g.lineWidth=3;g.stroke();dot(a[0],a[2],redSide?'#d44734':'#1575be',redSide?'R':'B');dot(b[0],b[2],redSide?'#1575be':'#d44734',redSide?'B':'R')}
+ g.restore();
+ $('pitchout').textContent=Number.isFinite(p)?p.toFixed(2)+'° ± '+tol+'°':'';
+ $('estimate').innerHTML=q?'<div class="chip '+(redSide?'red':'')+'">거리 '+fmt(d)+' m　·　목표 포함률 80%<br><strong>중심 ('+fmt(q.x)+', '+fmt(q.z)+')　반경 '+fmt(q.r)+' m</strong><br>원 안을 지난 Blue 경로 '+count+'/'+tr.length+'개</div>':'<p class="warn">'+reason+'</p>';
+ $('sweep').innerHTML=arr.map(t=>'<tr style="background:'+(q===t?'#e1f4f2':'white')+'"><td>'+t.p.toFixed(2)+'</td><td>'+fmt(t.x)+', '+fmt(t.z)+'</td><td>'+fmt(t.r)+'</td><td class="'+(t.n<5?'warn':'')+'">'+t.n+'건</td></tr>').join('');
+ $('caution').textContent=(redSide?'가상 Red는 미검증입니다. ':'')+(arr.some(t=>t.n<5)?'유사 사례 5건 미만인 행은 참고용입니다. ':'')+(arr.some(t=>t.p< -7.704||t.p>16.063)?'학습 각도 밖의 값이 있습니다. ':'')+'초록 점선은 낮춘 각도, 보라 점선은 높인 각도입니다. 경로 통과와 이벤트 시점은 일치하지 않을 수 있습니다.'
+}
+function loadCase(){
+ let r=rows[+$('caseNo').value],a=redSide?r.red_input:r.a,b=redSide?r.a:r.b;
+ [...keys,'yaw','pitch'].forEach((k,i)=>$(k).value=[...a.slice(0,3),...b.slice(0,3),...a.slice(3)][i].toFixed(6));
+ $('slider').value=$('pitch').value;$('asB').className=redSide?'':'on';$('asR').className=redSide?'on':'';
+ $('side').textContent=redSide?'Red 수행 · Blue 상대':'Blue 수행 · Red 상대';refresh()
+}
+for(let k of keys){let l=document.createElement('label');l.textContent=(k[0]==='a'?'수행 ':'상대 ')+k[1].toUpperCase();let el=document.createElement('input');el.type='number';el.step='any';el.id=k;l.append(el);$('xyz').append(l)}
+rows.forEach((r,i)=>{let o=document.createElement('option');o.value=i;o.textContent='#'+r.id+' · '+r.src+' · '+fmt(r.dist)+' m';$('caseNo').append(o)});
+$('caseNo').value=137;$('caseNo').onchange=loadCase;$('reset').onclick=loadCase;
+function swapSide(){
+ for(let k of ['x','y','z']){let u=$('a'+k),v=$('b'+k);[u.value,v.value]=[v.value,u.value]}
+ $('yaw').value=((+$('yaw').value%360+540)%360).toFixed(6);
+ redSide=!redSide;$('asB').className=redSide?'':'on';$('asR').className=redSide?'on':'';
+ $('side').textContent=redSide?'Red 수행 · Blue 상대':'Blue 수행 · Red 상대';refresh()
+}
+$('asB').onclick=()=>{if(redSide)swapSide()};$('asR').onclick=()=>{if(!redSide)swapSide()};
+for(let k of [...keys,'yaw','pitch','slider','step','tol','dir','limit','heat','traces'])$(k).oninput=()=>{
+ if(k==='slider')$('pitch').value=$('slider').value;
+ if(k==='pitch')$('slider').value=$('pitch').value;
+ refresh()
+};
+for(let k of ['minus','plus'])$(k).onclick=()=>{$('pitch').value=Math.max(-8,Math.min(17,+$('pitch').value+(k==='minus'?-1:1)*+$('step').value)).toFixed(2);$('slider').value=$('pitch').value;refresh()};
+$('zone').onclick=e=>{
+ let box=$('zone').getBoundingClientRect(),x=((e.clientX-box.left)*640/box.width-48)/1.9,z=(591-(e.clientY-box.top)*640/box.height)/1.9,k=$('edit').value;
+ if(x<0||x>300||z<0||z>300)return;cell=sector(x,z);
+ if(k!=='inspect'){$(k+'x').value=x.toFixed(2);$(k+'z').value=z.toFixed(2);$(k+'y').value=heightAt(x,z)}refresh()
+};
+loadCase();img.onload=()=>{draw();refresh()}
+</script></html>
