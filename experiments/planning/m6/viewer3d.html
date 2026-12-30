@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>M6 자율주행 3D 화면</title>
+<!-- 셀50-9: 사용자 (2026-12-29) "5080 웹페이지를 시뮬레이터처럼 볼 수 있게" -> three.js 3D 화면.
+     같은 기록(logs/M6/view_*.jsonl)을 씀. three.js 는 인터넷(jsdelivr)에서 받음 -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f13; font-family: "Malgun Gothic", sans-serif; color: #e6e6e6; }
+  #c { position: absolute; inset: 0; }
+  #hud { position: absolute; left: 12px; top: 10px; font-size: 14px; line-height: 1.55; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
+  #hud b { color: #7cfc00; }
+  #note { position: absolute; left: 12px; right: 330px; bottom: 64px; font-size: 13px; color: #ffe08a; text-shadow: 0 0 4px #000; pointer-events: none; white-space: pre-wrap; }
+  #panel { position: absolute; right: 10px; top: 10px; width: 300px; background: rgba(20,23,29,0.88); border: 1px solid #333; border-radius: 6px; padding: 8px; font-size: 12.5px; }
+  #panel label { display: block; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(13,15,19,0.9); padding: 8px 12px; font-size: 13px; }
+  #bar input[type=range] { width: 100%; }
+  #title { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); font-size: 15px; text-shadow: 0 0 4px #000; }
+  a { color: #4fc3f7; }
+  #err { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 15px; color: #ffb4b4; background: #0d0f13; padding: 30px; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title">M6 자율주행 3D</div>
+<div id="hud">-</div>
+<div id="note"></div>
+<div id="panel">
+  <div style="margin-bottom:4px"><b>시점</b></div>
+  <label><input type="radio" name="cam" value="chase" checked> 전차 뒤 (시뮬레이터처럼)</label>
+  <label><input type="radio" name="cam" value="driver"> 전차 위 (포탑 높이)</label>
+  <label><input type="radio" name="cam" value="top"> 위에서 따라가기</label>
+  <label><input type="radio" name="cam" value="free"> 자유 (마우스로 돌리기·확대)</label>
+  <div style="margin:6px 0 4px"><b>보이기</b></div>
+  <label><input type="checkbox" id="showTrue" checked> 실제 장애물 (전차는 모름, 반투명)</label>
+  <label><input type="checkbox" id="showOcc" checked> 라이다로 확정한 장애물 칸 (주황)</label>
+  <label><input type="checkbox" id="showPts" checked> 라이다 점</label>
+  <label><input type="checkbox" id="showBeam" checked> 장애물에 맞은 빔</label>
+  <label><input type="checkbox" id="showRoute" checked> 지금 경로 (하늘색)</label>
+  <label><input type="checkbox" id="showKnown" checked> 다 아는 A* 계획 (노랑)</label>
+  <div style="margin-top:6px; color:#9aa4b1">점: <span style="color:#ff4040">■</span> 장애물 <span style="color:#2ec4b6">■</span> 땅 <span style="color:#b06cff">■</span> 4 m 넘음(버림)</div>
+  <div style="margin-top:6px"><a href="/">2D 화면으로</a></div>
+</div>
+<div id="bar">
+  <button id="play">▶ 재생</button>
+  <select id="speed"><option value="0.5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option><option value="4">4배</option></select>
+  <label><input type="checkbox" id="follow" checked> 실시간 따라가기</label>
+  <span id="tlab" style="margin-left:10px"></span> <span id="src" style="margin-left:10px;color:#9aa4b1"></span>
+  <input id="slider" type="range" min="0" max="0" value="0">
+</div>
+<div id="err"></div>
+<script type="module">
+let THREE, OrbitControls;
+try {
+  THREE = await import("three");
+  ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+} catch (e) {
+  const el = document.getElementById("err");
+  el.style.display = "flex";
+  el.textContent = "3D 라이브러리(three.js)를 인터넷에서 못 받았습니다. 인터넷 연결을 확인해 주세요. (" + e + ")  2D 화면은 http://127.0.0.1:5080 에서 볼 수 있습니다.";
+  throw e;
+}
+const $ = id => document.getElementById(id);
+const HEIGHT = { House002: 10, Tree004: 3, Rock002: 3 };   // tank_autonomy/decide/planning/m5/prefabs 실측 높이
+const PHASE = { align: "방향 맞추기", drive: "경로 따라 달림", arrive: "도착 감속", "끼임 풀기": "끼임 풀기", done: "끝" };
+
+// ---------- 장면 ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7c8ea3);
+scene.fog = new THREE.Fog(0x7c8ea3, 120, 420);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 2000);
+camera.position.set(150, 220, 150);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(150, 0, -150);
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a4a2a, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(-200, 300, 100); scene.add(sun);
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+
+// 좌표: 시뮬레이터 (x, 높이, z) -> three (x, 높이, -z). 방향 h (0 = +z, 시계) -> rotation.y = -h
+const V = (x, y, z) => new THREE.Vector3(x, y, -z);
+let TER = null;
+function ground(x, z) {
+  if (!TER) return 0;
+  const n = TER.n, s = TER.step;
+  const fx = Math.min(Math.max(x / s, 0), n - 1.0001), fz = Math.min(Math.max(z / s, 0), n - 1.0001);
+  const j = fx | 0, i = fz | 0, ax = fx - j, az = fz - i, H = TER.h;
+  return (H[i][j] * (1 - ax) + H[i][j + 1] * ax) * (1 - az) + (H[i + 1][j] * (1 - ax) + H[i + 1][j + 1] * ax) * az;
+}
+
+async function buildTerrain() {
+  TER = await (await fetch("/terrain.json")).json();
+  const n = TER.n, geo = new THREE.PlaneGeometry(300, 300, n - 1, n - 1);
+  geo.rotateX(-Math.PI / 2); geo.translate(150, 0, -150);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+  let lo = 1e9, hi = -1e9; for (const r of TER.h) for (const v of r) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k), z = -pos.getZ(k), y = ground(x, z); pos.setY(k, y);
+    const t = (y - lo) / (hi - lo + 1e-6);
+    const c = y < lo + 1.2 ? [0.18, 0.35, 0.5] : [0.36 + 0.25 * t, 0.5 + 0.2 * t, 0.24 + 0.1 * t];
+    col.set(c, k * 3);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+}
+
+// ---------- 고정 물체 ----------
+const trueGroup = new THREE.Group(); scene.add(trueGroup);
+const marks = new THREE.Group(); scene.add(marks);
+let knownLine = null;
+function lineOn(pts, color, lift, dashed) {
+  const v = []; for (let k = 0; k < pts.length - 1; k++) {           // 땅을 따라 1 m 마다
+    const [x0, z0] = pts[k], [x1, z1] = pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L));
+    for (let s = 0; s < n; s++) { const x = x0 + (x1 - x0) * s / n, z = z0 + (z1 - z0) * s / n; v.push(V(x, ground(x, z) + lift, z)); }
+  }
+  const p = pts[pts.length - 1]; v.push(V(p[0], ground(p[0], p[1]) + lift, p[1]));
+  const g = new THREE.BufferGeometry().setFromPoints(v);
+  const m = dashed ? new THREE.LineDashedMaterial({ color, dashSize: 3, gapSize: 2 }) : new THREE.LineBasicMaterial({ color });
+  const l = new THREE.Line(g, m); if (dashed) l.computeLineDistances(); return l;
+}
+function ring(x, z, r, color) {
+  const v = []; for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, px = x + r * Math.sin(t), pz = z + r * Math.cos(t); v.push(V(px, ground(px, pz) + 0.4, pz)); }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color }));
+}
+function buildStatic(meta) {
+  trueGroup.clear(); marks.clear();
+  const mats = { House002: 0x9c7b55, Tree004: 0x3f7a3a, Rock002: 0x8d8d8d };
+  for (const b of meta.boxes) {
+    const [x0, x1, z0, z1, kind] = b, h = HEIGHT[kind] || 3, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0),
+      new THREE.MeshLambertMaterial({ color: mats[kind] || 0x888888, transparent: true, opacity: 0.45, depthWrite: false }));
+    m.position.copy(V(cx, ground(cx, cz) + h / 2 - 0.3, cz)); trueGroup.add(m);
+  }
+  marks.add(ring(meta.start[0], meta.start[1], 6, 0x3ddc84));
+  marks.add(ring(meta.finish[0], meta.finish[1], meta.finish_r || 8, 0xe040fb));
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 14), new THREE.MeshBasicMaterial({ color: 0xe040fb }));
+  pole.position.copy(V(meta.finish[0], ground(meta.finish[0], meta.finish[1]) + 7, meta.finish[1])); marks.add(pole);
+  if (knownLine) scene.remove(knownLine);
+  knownLine = lineOn(meta.known, 0xffd54f, 0.6, true); scene.add(knownLine);
+}
+
+// ---------- 전차 ----------
+const tank = new THREE.Group(); scene.add(tank);
+{
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 7.0), new THREE.MeshLambertMaterial({ color: 0x6b8f5a }));
+  body.position.y = 0.9; tank.add(body);
+  const tur = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 3.0), new THREE.MeshLambertMaterial({ color: 0x7fa36c }));
+  tur.position.set(0, 2.0, 0.3); tank.add(tur);
+  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 5.0), new THREE.MeshLambertMaterial({ color: 0x55704a }));
+  gun.rotation.x = Math.PI / 2; gun.position.set(0, 2.1, -3.5); tank.add(gun);
+}
+const rangeRing = new THREE.Group(); scene.add(rangeRing);
+
+// ---------- 바뀌는 것 ----------
+const occMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshLambertMaterial({ color: 0xff8c1a }), 90000);
+occMesh.count = 0; scene.add(occMesh);
+const ptGeo = new THREE.BufferGeometry();
+const ptMat = new THREE.PointsMaterial({ size: 0.45, vertexColors: true, sizeAttenuation: true });
+const pts = new THREE.Points(ptGeo, ptMat); scene.add(pts);
+const beamGeo = new THREE.BufferGeometry();
+const beams = new THREE.LineSegments(beamGeo, new THREE.LineBasicMaterial({ color: 0xff5050, transparent: true, opacity: 0.18 })); scene.add(beams);
+let routeLine = null, trailLine = null;
+
+let meta = null, file = null, live = false, frames = [], maps = [], routes = [], scans = [], idx = 0, playing = false, playT = 0, lastWall = 0;
+function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function unbits(s) { const p = b64bytes(s), out = []; for (let i = 0; i < 90000; i++) if ((p[i >> 3] >> (7 - (i & 7))) & 1) out.push(i); return out; }
+function ingest(list, from) {
+  for (let j = 0; j < list.length; j++) {
+    const f = list[j], i = from + j; frames[i] = f;
+    if (f.occ) maps.push({ i, occ: unbits(f.occ) });
+    if (f.route) routes.push({ i, pts: f.route });
+    if (f.scan) scans.push({ i, s: { xz: new Uint16Array(b64bytes(f.scan.xz).buffer), k: b64bytes(f.scan.k), h: f.scan.h ? b64bytes(f.scan.h) : null, o: f.scan.o } });
+  }
+}
+function lastBefore(arr, i) { let lo = 0, hi = arr.length - 1, r = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].i <= i) { r = arr[m]; lo = m + 1; } else hi = m - 1; } return r; }
+
+let shownMap = null, shownRoute = null, shownScan = null, shownTrail = -1;
+const tmp = new THREE.Object3D();
+function update() {
+  const f = frames[idx]; if (!f || !TER) return;
+  // 장애물 칸
+  const m = lastBefore(maps, idx);
+  if (m !== shownMap) {
+    shownMap = m; let c = 0;
+    if (m) for (const k of m.occ) { const iz = (k / 300) | 0, ix = k % 300; tmp.position.copy(V(ix + 0.5, ground(ix + 0.5, iz + 0.5) + 1.0, iz + 0.5)); tmp.updateMatrix(); occMesh.setMatrixAt(c++, tmp.matrix); }
+    occMesh.count = c; occMesh.instanceMatrix.needsUpdate = true;
+  }
+  // 라이다 점
+  const sc = lastBefore(scans, idx);
+  if (sc !== shownScan) {
+    shownScan = sc;
+    const P = [], C = [], B = [];
+    if (sc) {
+      const { xz, k, h, o } = sc.s, ox = o[0], oz = o[1], oy = ground(ox, oz) + 1.0;
+      const cols = [[0.18, 0.77, 0.71], [1, 0.25, 0.25], [0.69, 0.42, 1]];
+      for (let j = 0; j < k.length; j++) {
+        const x = xz[2 * j] / 10, z = xz[2 * j + 1] / 10, hh = h ? h[j] / 20 : [0.1, 1.5, 5][k[j]];
+        const y = ground(x, z) + hh;
+        P.push(x, y, -z); C.push(...cols[k[j]]);
+        if (k[j] === 1) B.push(ox, oy, -oz, x, y, -z);
+      }
+    }
+    ptGeo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); ptGeo.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+    ptGeo.computeBoundingSphere();
+    beamGeo.setAttribute("position", new THREE.Float32BufferAttribute(B, 3)); beamGeo.computeBoundingSphere();
+  }
+  // 경로·지나온 길
+  const r = lastBefore(routes, idx);
+  if (r !== shownRoute) { shownRoute = r; if (routeLine) scene.remove(routeLine); routeLine = r ? lineOn(r.pts, 0x4fc3f7, 0.8) : null; if (routeLine) scene.add(routeLine); }
+  if (shownTrail !== idx) {
+    shownTrail = idx; if (trailLine) scene.remove(trailLine);
+    const tr = []; for (let i = 0; i <= idx; i += 2) if (frames[i]) tr.push(frames[i].us.slice(0, 2)); tr.push(f.us.slice(0, 2));
+    trailLine = tr.length > 1 ? lineOn(tr, 0xffffff, 0.5) : null; if (trailLine) scene.add(trailLine);
+  }
+  // 전차 (기울기는 땅 경사로)
+  const [x, z, hd] = f.us, h = hd * Math.PI / 180;
+  tank.position.copy(V(x, ground(x, z), z));
+  const fw = ground(x + 3 * Math.sin(h), z + 3 * Math.cos(h)) - ground(x - 3 * Math.sin(h), z - 3 * Math.cos(h));
+  const sd = ground(x + 1.8 * Math.cos(h), z - 1.8 * Math.sin(h)) - ground(x - 1.8 * Math.cos(h), z + 1.8 * Math.sin(h));
+  tank.rotation.set(Math.atan2(fw, 6), -h, -Math.atan2(sd, 3.6), "YXZ");
+  rangeRing.clear(); if (meta.mode === "lidar") rangeRing.add(ring(x, z, meta.see_max || 60, 0x7cfc00));
+  // 보이기
+  trueGroup.visible = $("showTrue").checked; occMesh.visible = $("showOcc").checked; pts.visible = $("showPts").checked;
+  beams.visible = $("showBeam").checked; if (routeLine) routeLine.visible = $("showRoute").checked; if (knownLine) knownLine.visible = $("showKnown").checked;
+  // 글자
+  const cmd = f.cmd;
+  $("hud").innerHTML = `<b>${meta.mode === "lidar" ? "lidar (장애물 모름)" : "known (다 앎)"}</b><br>시간 ${f.t.toFixed(1)} 초<br>속도 ${(f.v * 3.6).toFixed(0)} km/h (${f.v.toFixed(1)} m/s)<br>`
+    + `명령 ${cmd[0]} ${cmd[1]}${cmd[2] ? " · " + cmd[2] + " " + cmd[3] : ""}<br>${PHASE[f.phase] || f.phase}<br>`
+    + (meta.mode === "lidar" ? `장애물 상자 ${f.nbox}개 · 지도 버전 ${f.ver}<br>` : "") + `다시 찍음 ${f.replans}번 · 충돌 ${f.coll} · 끼임 ${f.stuck}`
+    + (f.yolo != null ? `<br>YOLO: ${f.yolo}` : "") + (f.vis != null ? `<br>믿을 수 있는 거리 ${f.vis.toFixed(0)} m → 한도 ${f.cap.toFixed(1)} m/s` : "");
+  $("note").textContent = f.note || "";
+  $("tlab").textContent = `${f.t.toFixed(1)}초 / ${frames[frames.length - 1].t.toFixed(1)}초${live ? " (진행 중)" : ""}`;
+}
+
+function placeCamera() {
+  const f = frames[idx]; const mode = document.querySelector("input[name=cam]:checked").value;
+  controls.enabled = mode === "free";
+  if (!f || mode === "free") return;
+  const [x, z, hd] = f.us, h = hd * Math.PI / 180, gy = ground(x, z);
+  const fx = Math.sin(h), fz = Math.cos(h);
+  if (mode === "chase") { camera.position.copy(V(x - 13 * fx, gy + 6.5, z - 13 * fz)); camera.lookAt(V(x + 25 * fx, gy + 2, z + 25 * fz)); }
+  else if (mode === "driver") { camera.position.copy(V(x - 1.0 * fx, gy + 3.2, z - 1.0 * fz)); camera.lookAt(V(x + 40 * fx, ground(x + 40 * fx, z + 40 * fz) + 2, z + 40 * fz)); }
+  else { camera.position.copy(V(x - 30 * fx, gy + 85, z - 30 * fz)); camera.lookAt(V(x + 10 * fx, gy, z + 10 * fz)); }
+  controls.target.copy(V(x, gy, z));
+}
+
+function setIdx(i) { idx = Math.max(0, Math.min(frames.length - 1, i)); $("slider").value = idx; update(); }
+
+async function poll() {
+  try {
+    const d = await (await fetch(`/frames?since=${file ? frames.length : 0}&file=${encodeURIComponent(file || "")}`)).json();
+    if (d.file !== file) { file = d.file; frames = []; maps = []; routes = []; scans = []; idx = 0; shownMap = shownRoute = shownScan = null; shownTrail = -1; if (d.meta) { meta = d.meta; buildStatic(meta); } }
+    if (!meta && d.meta) { meta = d.meta; buildStatic(meta); }
+    live = d.live;
+    if (d.frames.length) ingest(d.frames, d.since);
+    $("slider").max = Math.max(0, frames.length - 1);
+    $("src").textContent = file ? `기록: logs/M6/${file}` : "기록 없음 - 서버(experiments.planning.m6.m6_run)를 켜면 나타납니다";
+    if (meta) $("title").textContent = `M6 자율주행 3D · ${meta.map} · ${meta.mode}`;
+    if ($("follow").checked && !playing) setIdx(frames.length - 1); else update();
+  } catch (e) { $("src").textContent = "화면 서버와 연결 안 됨 (" + e + ")"; }
+  setTimeout(poll, live ? 400 : 1500);
+}
+
+function loop(now) {
+  if (playing && frames.length) {
+    playT += (now - lastWall) / 1000 * parseFloat($("speed").value);
+    let i = idx; while (i < frames.length - 1 && frames[i + 1].t <= playT) i++;
+    if (i !== idx) setIdx(i);
+    if (idx >= frames.length - 1) { playing = false; $("play").textContent = "▶ 재생"; }
+  }
+  lastWall = now;
+  placeCamera(); if (controls.enabled) controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "⏸ 멈춤" : "▶ 재생"; if (playing) { $("follow").checked = false; if (idx >= frames.length - 1) idx = 0; playT = frames[idx].t; } };
+$("slider").oninput = e => { $("follow").checked = false; setIdx(+e.target.value); if (playing) playT = frames[idx].t; };
+for (const id of ["showTrue", "showOcc", "showPts", "showBeam", "showRoute", "showKnown"]) $(id).onchange = update;
+
+await buildTerrain();
+requestAnimationFrame(loop); poll();
+</script>
+</body>
+</html>

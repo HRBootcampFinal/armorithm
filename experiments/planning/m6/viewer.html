@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>M6 자율주행 시험 화면</title>
+<style>
+  body { margin: 0; font-family: "Malgun Gothic", sans-serif; background: #0d0f13; color: #e6e6e6; display: flex; gap: 14px; padding: 12px; }
+  #wrap { position: relative; }
+  canvas { background: #000; border: 1px solid #333; width: min(720px, calc(100vh - 80px)); height: auto; display: block; }
+  #side { width: 420px; font-size: 13px; line-height: 1.5; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  .row { display: flex; justify-content: space-between; border-bottom: 1px solid #23272e; padding: 2px 0; }
+  .k { color: #9aa4b1; }
+  .box { background: #171a20; border: 1px solid #2c3038; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+  #note { white-space: pre-wrap; color: #ffe08a; min-height: 36px; }
+  #events { max-height: 210px; overflow-y: auto; font-size: 12px; }
+  #events div { border-bottom: 1px solid #23272e; padding: 2px 0; }
+  #events .cur { color: #ffe08a; }
+  #ctl { margin-top: 6px; display: none; }
+  #ctl input[type=range] { width: 100%; }
+  .leg span { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: middle; border-radius: 2px; }
+  label { margin-right: 8px; }
+  .big { font-size: 15px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="720" height="720"></canvas>
+  <div id="ctl">
+    <button id="play">▶ 재생</button>
+    <select id="speed"><option value="0.5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option><option value="4">4배</option></select>
+    <label><input type="checkbox" id="follow" checked>실시간 따라가기</label>
+    <label><input type="checkbox" id="zoom">전차 따라 확대</label>
+    <span id="tlab"></span>
+    <input id="slider" type="range" min="0" max="0" value="0">
+  </div>
+</div>
+<div id="side">
+  <h2 id="title">M6 자율주행 시험</h2>
+  <div class="box">
+    <div class="row"><span class="k">모드</span><span id="mode" class="big">-</span></div>
+    <div class="row"><span class="k">시간</span><span id="t">-</span></div>
+    <div class="row"><span class="k">속도 / 명령</span><span id="v">-</span></div>
+    <div class="row"><span class="k">주행 단계</span><span id="phase">-</span></div>
+    <div class="row"><span class="k">앞으로 보이는 거리 / 속도 한도</span><span id="vis">-</span></div>
+  </div>
+  <div class="box">
+    <div class="row"><span class="k">라이다 지도 버전 / 장애물 상자</span><span id="ver">-</span></div>
+    <div class="row"><span class="k">이번 라이다 점 (땅 / 장애물 / 높은 것)</span><span id="npts">-</span></div>
+    <div class="row"><span class="k">경로 다시 찍음</span><span id="replans">-</span></div>
+    <div class="row"><span class="k">충돌 / 끼임 / 언덕 감속</span><span id="coll">-</span></div>
+    <div class="row"><span class="k">지금 경로 남은 길이</span><span id="left">-</span></div>
+    <div class="row"><span class="k">YOLO 마지막 사진</span><span id="yolo">-</span></div>
+  </div>
+  <div class="box"><div class="k">마지막 판단</div><div id="note">-</div></div>
+  <div class="box"><div class="k">판단 기록 (누르면 그 시각으로)</div><div id="events"></div></div>
+  <div class="box leg">
+    <div><span style="background:#ff3b3b"></span>라이다가 맞힌 장애물 점 <span style="background:#2ec4b6"></span>땅 점 <span style="background:#b06cff"></span>4 m 넘는 점 (버림)</div>
+    <div><span style="background:#ff8c1a"></span>장애물로 확정된 칸 <span style="background:#2b3d55"></span>한 번이라도 훑은 칸</div>
+    <div><span style="background:#4fc3f7"></span>지금 경로 <span style="background:#fff"></span>지나온 길 <span style="background:#7cfc00"></span>우리 전차 <span style="border:1px dashed #7cfc00;width:10px;height:10px"></span>라이다 60 m</div>
+    <div><span style="background:#888"></span>실제 장애물 (전차는 모름) <span style="background:none;border-top:2px dashed #ffd54f;height:0"></span>다 아는 A* 계획</div>
+    <div style="margin-top:4px">
+      <label><input type="checkbox" id="showTrue" checked>실제 장애물</label>
+      <label><input type="checkbox" id="showKnown" checked>다 아는 A*</label>
+      <label><input type="checkbox" id="showSeen" checked>훑은 칸</label>
+      <label><input type="checkbox" id="showPts" checked>라이다 점</label>
+      <label><input type="checkbox" id="showBg" checked>지형</label>
+    </div>
+  </div>
+  <div><a href="/3d" style="color:#4fc3f7">▶ 3D 화면 (시뮬레이터처럼 보기)</a></div>
+  <div class="k" id="src"></div>
+</div>
+<script>
+const cv = document.getElementById("cv"), g = cv.getContext("2d");
+const W = cv.width;
+const bg = new Image(); bg.src = "/bg.png";
+const occCv = document.createElement("canvas"); occCv.width = 300; occCv.height = 300;
+const seenCv = document.createElement("canvas"); seenCv.width = 300; seenCv.height = 300;
+const $ = id => document.getElementById(id);
+const PHASE = { align: "방향 맞추기", drive: "경로 따라 달림", arrive: "도착 감속", "끼임 풀기": "끼임 풀기 (뒤로)", done: "끝" };
+
+let meta = null, frames = [], file = null, live = false, idx = 0, playing = false, playT = 0, lastWall = 0;
+let maps = [], routes = [], scans = [], trail = [], evs = [];
+
+function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function unbits(s) { const p = b64bytes(s), out = new Uint8Array(90000); for (let i = 0; i < 90000; i++) out[i] = (p[i >> 3] >> (7 - (i & 7))) & 1; return out; }
+function decodeScan(sc) {
+  const xz = new Uint16Array(b64bytes(sc.xz).buffer), k = b64bytes(sc.k);
+  return { xz, k, o: sc.o };
+}
+
+function ingest(list, from) {
+  for (let j = 0; j < list.length; j++) {
+    const f = list[j], i = from + j;
+    frames[i] = f;
+    if (f.occ) maps.push({ i, occ: unbits(f.occ), seen: unbits(f.seen) });
+    if (f.route) routes.push({ i, pts: f.route });
+    if (f.scan) scans.push({ i, s: decodeScan(f.scan) });
+    if (f.note && (i === 0 || f.note !== (frames[i - 1] || {}).note)) evs.push({ i, t: f.t, note: f.note });
+  }
+}
+function lastBefore(arr, i) { let lo = 0, hi = arr.length - 1, r = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].i <= i) { r = arr[m]; lo = m + 1; } else hi = m - 1; } return r; }
+
+let drawnMap = null;
+function paintMap(m) {
+  if (drawnMap === m) return; drawnMap = m;
+  for (const [c, src, col] of [[occCv, m && m.occ, [255, 140, 26, 255]], [seenCv, m && m.seen, [43, 61, 85, 170]]]) {
+    const cg = c.getContext("2d"), img = cg.createImageData(300, 300);
+    if (src) for (let iz = 0; iz < 300; iz++) for (let ix = 0; ix < 300; ix++) {
+      if (!src[iz * 300 + ix]) continue;
+      const o = ((299 - iz) * 300 + ix) * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = col[3];
+    }
+    cg.putImageData(img, 0, 0);
+  }
+}
+
+function view(f) {
+  if ($("zoom").checked && f) { const s = 720 / 120; return { s, x0: f.us[0] - 60, z0: f.us[1] - 60 }; }
+  return { s: W / 300, x0: 0, z0: 0 };
+}
+
+function draw() {
+  const f = frames[idx];
+  const V = view(f), S = V.s;
+  const P = (x, z) => [(x - V.x0) * S, W - (z - V.z0) * S];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, W, W);
+  // 300 m 판 전체를 그릴 변환 (1 m = S px)
+  const putImg = (img, alpha) => { g.globalAlpha = alpha; g.imageSmoothingEnabled = false; g.drawImage(img, -V.x0 * S, W - (300 - V.z0) * S, 300 * S, 300 * S); g.globalAlpha = 1; };
+  if ($("showBg").checked && bg.complete) putImg(bg, 0.28);
+  const m = lastBefore(maps, idx); paintMap(m);
+  if ($("showSeen").checked) putImg(seenCv, 1);
+  if (meta && $("showTrue").checked) {
+    g.fillStyle = "rgba(150,150,150,0.55)";
+    for (const b of meta.boxes) { const [a, c] = P(b[0], b[3]); g.fillRect(a, c, (b[1] - b[0]) * S, (b[3] - b[2]) * S); }
+  }
+  putImg(occCv, 0.95);
+  if (!meta) return;
+  // 출발·도착
+  const circ = (x, z, r, col) => { const [a, c] = P(x, z); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(a, c, r * S, 0, 7); g.stroke(); };
+  circ(meta.start[0], meta.start[1], 6, "#3ddc84"); circ(meta.finish[0], meta.finish[1], meta.finish_r, "#e040fb");
+  const line = (pts, col, wd, dash) => { if (!pts || pts.length < 2) return; g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, k) => { const [a, c] = P(p[0], p[1]); k ? g.lineTo(a, c) : g.moveTo(a, c); }); g.stroke(); g.setLineDash([]); };
+  if ($("showKnown").checked) line(meta.known, "rgba(255,213,79,0.8)", 1.5, [6, 5]);
+  if (!f) return;
+  // 지나온 길
+  const tr = []; for (let i = 0; i <= idx; i += 1) if (frames[i]) tr.push(frames[i].us);
+  line(tr, "#ffffff", 2);
+  const r = lastBefore(routes, idx); if (r) line(r.pts, "#4fc3f7", 2.5);
+  // 다시 찍은 자리
+  g.fillStyle = "#4fc3f7";
+  for (const e of routes) if (e.i <= idx && e.i > 0) { const q = frames[e.i].us, [a, c] = P(q[0], q[1]); g.fillRect(a - 3, c - 3, 6, 6); }
+  // 라이다 점
+  const sc = lastBefore(scans, idx);
+  let n = [0, 0, 0];
+  if (sc && $("showPts").checked) {
+    const fade = Math.max(0.25, 1 - (f.t - frames[sc.i].t) / 2);
+    const cols = ["rgba(46,196,182,", "rgba(255,59,59,", "rgba(176,108,255,"];
+    const { xz, k, o } = sc.s;
+    const [ox, oz] = P(o[0], o[1]);
+    // 빔 (장애물 점만 선으로)
+    g.strokeStyle = `rgba(255,80,80,${0.10 * fade})`; g.lineWidth = 1; g.beginPath();
+    for (let j = 0; j < k.length; j++) if (k[j] === 1) { const [a, c] = P(xz[2 * j] / 10, xz[2 * j + 1] / 10); g.moveTo(ox, oz); g.lineTo(a, c); }
+    g.stroke();
+    for (let j = 0; j < k.length; j++) {
+      n[k[j]]++;
+      g.fillStyle = cols[k[j]] + (k[j] === 0 ? 0.55 * fade : 0.95 * fade) + ")";
+      const [a, c] = P(xz[2 * j] / 10, xz[2 * j + 1] / 10), sz = k[j] === 0 ? 1.6 : 2.6;
+      g.fillRect(a - sz / 2, c - sz / 2, sz, sz);
+    }
+  } else if (sc) { for (let j = 0; j < sc.s.k.length; j++) n[sc.s.k[j]]++; }
+  // 라이다 범위
+  if (meta.mode === "lidar") { const [a, c] = P(f.us[0], f.us[1]); g.strokeStyle = "rgba(124,252,0,0.35)"; g.setLineDash([4, 6]); g.lineWidth = 1; g.beginPath(); g.arc(a, c, (meta.see_max || 60) * S, 0, 7); g.stroke(); g.setLineDash([]); }
+  // 앞으로 보이는 거리 (언덕)
+  if (f.vis != null && f.vis < 59) {
+    const h = f.us[2] * Math.PI / 180, ex = f.us[0] + Math.sin(h) * f.vis, ez = f.us[1] + Math.cos(h) * f.vis;
+    const [a, c] = P(f.us[0], f.us[1]), [b, d] = P(ex, ez); g.strokeStyle = "rgba(255,224,138,0.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(a, c); g.lineTo(b, d); g.stroke();
+    g.fillStyle = "#ffe08a"; g.font = "12px Malgun Gothic"; g.fillText(`${f.vis.toFixed(0)} m 까지 보임`, b + 4, d);
+  }
+  // 전차 (앞뒤 7 m, 옆 3.6 m)
+  { const [a, c] = P(f.us[0], f.us[1]); g.save(); g.translate(a, c); g.rotate(f.us[2] * Math.PI / 180);
+    g.fillStyle = "rgba(124,252,0,0.85)"; g.fillRect(-1.8 * S, -3.5 * S, 3.6 * S, 7 * S);
+    g.fillStyle = "#0d0f13"; g.beginPath(); g.moveTo(0, -3.5 * S); g.lineTo(-1.2 * S, -1.8 * S); g.lineTo(1.2 * S, -1.8 * S); g.fill(); g.restore(); }
+  // 옆 정보
+  $("mode").textContent = meta.mode === "lidar" ? "lidar (장애물 모름)" : "known (다 앎)";
+  $("t").textContent = `${f.t.toFixed(1)} 초`;
+  $("v").textContent = `${f.v.toFixed(1)} m/s · ${f.cmd[0]} ${f.cmd[1]} ${f.cmd[2] || ""} ${f.cmd[2] ? f.cmd[3] : ""}`;
+  $("phase").textContent = PHASE[f.phase] || f.phase;
+  $("vis").textContent = f.vis == null ? "-" : `${f.vis.toFixed(0)} m / ${f.cap.toFixed(1)} m/s`;
+  $("ver").textContent = meta.mode === "lidar" ? `${f.ver} / ${f.nbox}개` : `(맵 파일 장애물 ${f.nbox}개)`;
+  $("npts").textContent = sc ? `${n[0]} / ${n[1]} / ${n[2]}` : "-";
+  $("replans").textContent = `${f.replans} 번`;
+  $("coll").textContent = `${f.coll} / ${f.stuck} / ${f.capped}틱`;
+  if (r) { let best = 1e9, bi = 0; r.pts.forEach((p, k) => { const dd = Math.hypot(p[0] - f.us[0], p[1] - f.us[1]); if (dd < best) { best = dd; bi = k; } });
+    let L = 0; for (let k = bi; k < r.pts.length - 1; k++) L += Math.hypot(r.pts[k + 1][0] - r.pts[k][0], r.pts[k + 1][1] - r.pts[k][1]); $("left").textContent = `${L.toFixed(0)} m`; }
+  $("note").textContent = f.note || "-";
+  $("yolo").textContent = f.yolo == null ? "꺼짐 (--yolo 로 켬)" : f.yolo;
+  $("tlab").textContent = `${f.t.toFixed(1)}초 / ${frames.length ? frames[frames.length - 1].t.toFixed(1) : 0}초${live ? " (진행 중)" : ""}`;
+  // 판단 기록
+  let cur = -1; evs.forEach((e, k) => { if (e.i <= idx) cur = k; });
+  const box = $("events");
+  if (box.childElementCount !== evs.length) {
+    box.innerHTML = ""; evs.forEach((e, k) => { const d = document.createElement("div"); d.textContent = e.note; d.onclick = () => { $("follow").checked = false; playing = false; $("play").textContent = "▶ 재생"; setIdx(e.i); }; box.appendChild(d); });
+  }
+  [...box.children].forEach((d, k) => d.className = k === cur ? "cur" : "");
+}
+
+function setIdx(i) { idx = Math.max(0, Math.min(frames.length - 1, i)); $("slider").value = idx; draw(); }
+
+async function poll() {
+  try {
+    const since = file ? frames.length : 0;
+    const res = await fetch(`/frames?since=${since}&file=${encodeURIComponent(file || "")}`);
+    const d = await res.json();
+    if (d.file !== file) { file = d.file; frames = []; maps = []; routes = []; scans = []; evs = []; drawnMap = null; idx = 0; }
+    meta = d.meta; live = d.live;
+    if (d.frames.length) ingest(d.frames, d.since);
+    $("ctl").style.display = frames.length ? "block" : "none";
+    $("slider").max = Math.max(0, frames.length - 1);
+    $("src").textContent = file ? `기록: logs/M6/${file}` : "기록 없음 - 서버(experiments.planning.m6.m6_run)를 켜면 자동으로 나타납니다";
+    if (meta) $("title").textContent = `M6 자율주행 시험 · ${meta.map} · ${meta.mode}`;
+    if ($("follow").checked && !playing) setIdx(frames.length - 1); else draw();
+  } catch (e) { $("src").textContent = "화면 서버와 연결 안 됨 (" + e + ")"; }
+  setTimeout(poll, live ? 400 : 1500);
+}
+
+function tick(now) {
+  if (playing && frames.length) {
+    const dt = (now - lastWall) / 1000 * parseFloat($("speed").value); playT += dt;
+    let i = idx; while (i < frames.length - 1 && frames[i + 1].t <= playT) i++;
+    if (i !== idx) setIdx(i);
+    if (idx >= frames.length - 1) { playing = false; $("play").textContent = "▶ 재생"; }
+  }
+  lastWall = now; requestAnimationFrame(tick);
+}
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "⏸ 멈춤" : "▶ 재생"; if (playing) { $("follow").checked = false; if (idx >= frames.length - 1) idx = 0; playT = frames[idx].t; } };
+$("slider").oninput = e => { $("follow").checked = false; setIdx(+e.target.value); if (playing) playT = frames[idx].t; };
+for (const id of ["showTrue", "showKnown", "showSeen", "showPts", "showBg", "zoom"]) $(id).onchange = draw;
+bg.onload = draw;
+requestAnimationFrame(tick); poll();
+</script>
+</body>
+</html>
