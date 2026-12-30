@@ -1,0 +1,97 @@
+{
+ "shell": {
+  "v": 57.68254614656685,
+  "k": 0.0014741788202809936,
+  "muzzle_h": 2.5433940873420537,
+  "lag": -0.010367136950297784,
+  "source": "원거리 실측 12발 (자리로 맞춤, g 9.81)"
+ },
+ "residuals": [
+  {
+   "pitch": -1.92,
+   "x": 28.5,
+   "dy_err": -0.11,
+   "t_err": -0.003,
+   "late": false
+  },
+  {
+   "pitch": 0.15,
+   "x": 42.0,
+   "dy_err": -0.03,
+   "t_err": -0.017,
+   "late": false
+  },
+  {
+   "pitch": 2.13,
+   "x": 57.6,
+   "dy_err": 0.07,
+   "t_err": 0.004,
+   "late": false
+  },
+  {
+   "pitch": 6.02,
+   "x": 80.7,
+   "dy_err": 0.09,
+   "t_err": 0.017,
+   "late": false
+  },
+  {
+   "pitch": 8.02,
+   "x": 102.6,
+   "dy_err": 0.06,
+   "t_err": 0.023,
+   "late": false
+  },
+  {
+   "pitch": 10.02,
+   "x": 128.5,
+   "dy_err": -0.07,
+   "t_err": 0.051,
+   "late": false
+  },
+  {
+   "pitch": 10.02,
+   "x": 128.5,
+   "dy_err": -0.08,
+   "t_err": 0.053,
+   "late": false
+  },
+  {
+   "pitch": 7.85,
+   "x": 100.4,
+   "dy_err": 0.07,
+   "t_err": 0.003,
+   "late": false
+  },
+  {
+   "pitch": 3.86,
+   "x": 70.9,
+   "dy_err": 0.1,
+   "t_err": -0.037,
+   "late": false
+  },
+  {
+   "pitch": 1.87,
+   "x": 55.4,
+   "dy_err": 0.07,
+   "t_err": -0.023,
+   "late": false
+  },
+  {
+   "pitch": -0.14,
+   "x": 39.7,
+   "dy_err": -0.04,
+   "t_err": -0.021,
+   "late": false
+  },
+  {
+   "pitch": -2.15,
+   "x": 27.4,
+   "dy_err": -0.12,
+   "t_err": -0.017,
+   "late": false
+  }
+ ],
+ "log": "m5_1_shells_1229_173337.csv",
+ "late_results": 0
+}
