@@ -5,7 +5,7 @@ Notion에서 개정이 생기면 사본을 다시 복사하고, 아래 표의 �
 
 | 문서 | 번호 | 사본 개정 | 복사일 | 원본 |
 | --- | --- | --- | --- | --- |
-| [소프트웨어 요구사항 명세서 (SRS)](srs.md) | ARM-SRS-001 | Rev.4 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a180ebb8c1d519ec4218d9) |
+| [소프트웨어 요구사항 명세서 (SRS)](srs.md) | ARM-SRS-001 | Rev.5 | 2026-12-30 | [Notion](https://app.notion.com/p/4301eab5b9a180ebb8c1d519ec4218d9) |
 | [인터페이스 요구사항 명세서 (IRS)](irs.md) | ARM-IRS-001 | Rev.3 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a180c0b3f3e61517eab895) |
 | [인터페이스 설계 기술서 (IDD)](idd.md) | ARM-IDD-001 | Rev.4 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a180c992b3c723b2b023a3) |
 | [소프트웨어 설계 기술서 (SDD)](sdd.md) | ARM-SDD-001 | Rev.3 | 2026-12-17 | [Notion](https://app.notion.com/p/4301eab5b9a1800aac3bdfd305c5abd9) |
