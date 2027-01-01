@@ -8,7 +8,10 @@ $names = 'Mode_h2088772358', 'RequestInterval_h351497259', 'TerrainIndex_h942921
 $backup = Join-Path $PSScriptRoot 'sim_prefs_backup.json'
 $k = Get-Item $key
 if ($Restore) {
-    $b = Get-Content $backup | ConvertFrom-Json
+    # 백업(sim_prefs_backup.json)은 git에 없다. 없으면 0으로 덮어쓰지 않게 멈춘다
+    if (-not (Test-Path $backup)) { Write-Error "백업이 없습니다: $backup (이 PC에서 sim_prefs.ps1을 먼저 실행한 적이 없음). 바꾸지 않고 끝냅니다."; exit 1 }
+    $b = Get-Content $backup -Raw -ErrorAction Stop | ConvertFrom-Json
+    foreach ($n in $names) { if ($null -eq $b.$n) { Write-Error "백업에 $n 값이 없습니다. 바꾸지 않고 끝냅니다."; exit 1 } }
     foreach ($n in $names) { Set-ItemProperty -Path $key -Name $n -Value ([long]$b.$n) -Type $(if ($n -like 'Request*') { 'QWord' } else { 'DWord' }) }
 } else {
     if (-not (Test-Path $backup)) {
