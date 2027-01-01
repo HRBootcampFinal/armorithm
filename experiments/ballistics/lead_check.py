@@ -47,7 +47,12 @@ RELOAD = 6.0
 
 def heading_for(aspect, los_deg):
     """표적 진행 방위. los_deg = 아군 -> 표적 방위"""
-    return {"approach": los_deg + 180.0, "retreat": los_deg, "cross": los_deg + 90.0, "oblique": los_deg + 135.0}[aspect]
+    return {
+        "approach": los_deg + 180.0,
+        "retreat": los_deg,
+        "cross": los_deg + 90.0,
+        "oblique": los_deg + 135.0,
+    }[aspect]
 
 
 def slope(own, tgt, L, include_slew, eps=0.01):
@@ -63,10 +68,18 @@ def slope(own, tgt, L, include_slew, eps=0.01):
 
 def sweep():
     print("## 1. 수렴 스윕 (등속·선회 표적)\n")
-    print("아군은 (0, 8, 0)에 서 있고 표적은 +z 방향(방위 0°) 거리 R에 있다. 겨냥점은 적 위치 위 0.6 m.")
-    print("- **추적 중**: 포탑이 이미 해를 따라가고 있다고 보고 선회시간을 반복에 넣지 않는다(발사 지연 0).")
-    print("- **처음 겨냥**: 포탑이 지금 표적 위치(리드 없음)를 보고 있고, 선회시간(이상 선회시간 + 1.07 s)을 반복에 넣는다.")
-    print("- 칸: 반복 횟수(수렴 방식), |T'|. `B`는 고정점 반복이 30번 안에 안 돼 이분법으로 푼 것, `—`는 해 없음, `*`는 고각 한계 밖.\n")
+    print(
+        "아군은 (0, 8, 0)에 서 있고 표적은 +z 방향(방위 0°) 거리 R에 있다. 겨냥점은 적 위치 위 0.6 m."
+    )
+    print(
+        "- **추적 중**: 포탑이 이미 해를 따라가고 있다고 보고 선회시간을 반복에 넣지 않는다(발사 지연 0)."
+    )
+    print(
+        "- **처음 겨냥**: 포탑이 지금 표적 위치(리드 없음)를 보고 있고, 선회시간(이상 선회시간 + 1.07 s)을 반복에 넣는다."
+    )
+    print(
+        "- 칸: 반복 횟수(수렴 방식), |T'|. `B`는 고정점 반복이 30번 안에 안 돼 이분법으로 푼 것, `—`는 해 없음, `*`는 고각 한계 밖.\n"
+    )
     Rs = (20, 30, 50, 80, 110, 130)
     rows = []
     for include_slew in (False, True):
@@ -80,7 +93,9 @@ def sweep():
                         hd = heading_for(aspect, 0.0)
                         if turn == 0.0:
                             th = math.radians(hd)
-                            tgt = constant_velocity(pos, (sp * math.sin(th), 0.0, sp * math.cos(th)))
+                            tgt = constant_velocity(
+                                pos, (sp * math.sin(th), 0.0, sp * math.cos(th))
+                            )
                         else:
                             tgt = hswa(pos, sp, hd, turn)
                         p_now = tgt(0.0)
@@ -95,7 +110,9 @@ def sweep():
                             cells.append("—")
                         else:
                             tag = "B" if L.method == "bisect" else str(L.iters)
-                            cells.append(f"{tag}{'*' if L.reason == 'el_limit' else ''}, {abs(k):.2f}")
+                            cells.append(
+                                f"{tag}{'*' if L.reason == 'el_limit' else ''}, {abs(k):.2f}"
+                            )
                     if sp == 5.0 and aspect == "approach":
                         print(f"### {label}, 선회율 {turn:.0f}°/s\n")
                         print("| 속도 | 방향 | " + " | ".join(f"{R} m" for R in Rs) + " |")
@@ -105,7 +122,9 @@ def sweep():
                         print()
     # 요약
     print("### 요약\n")
-    print("| 경우 | 조건 수 | 고정점 수렴 | 이분법 | 해 없음 | 고각 한계 밖 | 반복 횟수 중앙 / 최대 | |T'| 최대 |")
+    print(
+        "| 경우 | 조건 수 | 고정점 수렴 | 이분법 | 해 없음 | 고각 한계 밖 | 반복 횟수 중앙 / 최대 | |T'| 최대 |"
+    )
     print("|---|---|---|---|---|---|---|---|")
     for label in ("추적 중", "처음 겨냥"):
         r = [x for x in rows if x[0] == label]
@@ -129,7 +148,9 @@ class Track:
         self.hd_un = np.degrees(np.unwrap(np.radians(self.hd)))
 
     def pos(self, t):
-        return np.array([np.interp(t, self.t, self.xz[:, 0]), GROUND, np.interp(t, self.t, self.xz[:, 1])])
+        return np.array(
+            [np.interp(t, self.t, self.xz[:, 0]), GROUND, np.interp(t, self.t, self.xz[:, 1])]
+        )
 
     def heading(self, t):
         return float(np.interp(t, self.t, self.hd_un)) % 360.0
@@ -149,7 +170,9 @@ def predictor(kind, tr: Track, now):
     age = now - t1
     if kind == "cv2":
         v = (p1 - p0) / (t1 - t0)
-        return lambda t: np.array([p1[0] + v[0] * (age + t), GROUND + AIM_HEIGHT, p1[1] + v[1] * (age + t)])
+        return lambda t: np.array(
+            [p1[0] + v[0] * (age + t), GROUND + AIM_HEIGHT, p1[1] + v[1] * (age + t)]
+        )
     if kind == "hswa":
         th = math.radians(tr.hd[i])
         d = p1 - p0
@@ -185,7 +208,18 @@ def shell_hits(own_pos, az, el, tr: Track, now):
     return hit, best, best_s
 
 
-def engage(tr: Track, t0, R, bearing, kind, fire_tol=0.5, t_limit=8.0, phase=0.0, trace=None, strategy="track"):
+def engage(
+    tr: Track,
+    t0,
+    R,
+    bearing,
+    kind,
+    fire_tol=0.5,
+    t_limit=8.0,
+    phase=0.0,
+    trace=None,
+    strategy="track",
+):
     """t0에 아군을 적에서 거리 R, 방위 bearing 쪽에 두고, 포탑은 지금 적 위치를 보는 상태에서 교전.
 
     strategy "track": 매 틱 다음 틱에 쏠 해로 포탑을 돌린다 (선회시간을 반복에 안 넣음).
@@ -208,11 +242,22 @@ def engage(tr: Track, t0, R, bearing, kind, fire_tol=0.5, t_limit=8.0, phase=0.0
         L = solve_lead(own, tgt, latency=0.0, include_slew=False)
         last_reason = L.reason or ("fail" if L.method == "fail" else "")
         if trace is not None:
-            trace.append((round(now - t0, 2), L.method, L.reason, L.az, L.el, own.turret_az, own.turret_el))
-        if L.ok and predicted_miss(own, tgt)[0] <= fire_tol:  # 사격 판단: 지금 쏘면 예측 겨냥점을 fire_tol 안으로 지남
+            trace.append(
+                (round(now - t0, 2), L.method, L.reason, L.az, L.el, own.turret_az, own.turret_el)
+            )
+        if (
+            L.ok and predicted_miss(own, tgt)[0] <= fire_tol
+        ):  # 사격 판단: 지금 쏘면 예측 겨냥점을 fire_tol 안으로 지남
             rng = float(np.linalg.norm(L.point[[0, 2]] - own_pos[[0, 2]]))
             hit, miss, flight = shell_hits(own_pos, own.turret_az, own.turret_el, tr, now)
-            return {"fired": True, "t_to_fire": now - t0, "hit": hit, "miss": miss, "flight": flight, "range": rng}
+            return {
+                "fired": True,
+                "t_to_fire": now - t0,
+                "hit": hit,
+                "miss": miss,
+                "flight": flight,
+                "range": rng,
+            }
         # 다음 틱의 해를 겨냥해 한 틱 동안 돌린다 (weight = 남은 각 / (속도 × 틱), 1로 자름)
         if strategy == "intercept":
             _, Ln = plan_shot(own, tgt)
@@ -263,12 +308,24 @@ def campaign(files, kinds=("oracle", "hswa", "cv2"), Rs=(30, 60, 90, 120), step=
 
 def report_campaign(res, n_starts, kinds, Rs):
     print("## 2. 교전 시뮬레이션 (기록된 주행을 적으로)\n")
-    print(f"움직이는 적 {n_starts}개 시점마다 아군을 거리 R, 무작위 방향에 두고 교전을 시작한다. 포탑은 처음에 적의 지금 위치를 본다.")
-    print("0.534 s 틱마다 리드를 다시 풀고 다음 틱의 해로 포탑을 돌린다(방위 40°/s, 고각 5°/s, 포탑 각도는 정확히 안다고 둠).")
-    print("`hswa+intercept`는 매 틱 `lead.plan_shot`으로 포탑이 제때 닿는 가장 이른 틱의 해를 골라 돌린다(나머지는 다음 틱의 해를 따라감).")
-    print("지금 포신각으로 쏘면 예측 겨냥점을 0.5 m 안으로 지날 때 쏜다(`lead.predicted_miss`). 8 s 안에 못 쏘면 '못 쏨'이다.")
-    print("명중은 실제 주행(참값)에 대해 포탄이 히트박스를 지나는지로 판정한다. 못 쏜 이유의 괄호는 마지막 틱에 해가 막힌 사유다.\n")
-    print("| 예측 | R | 교전 수 | 쏨 | 발사까지 중앙 (s) | 명중률 (쏜 것 중) | 명중률 (전체) | 겨냥점 최근접 중앙 / 90% (m) | 못 쏜 이유 |")
+    print(
+        f"움직이는 적 {n_starts}개 시점마다 아군을 거리 R, 무작위 방향에 두고 교전을 시작한다. 포탑은 처음에 적의 지금 위치를 본다."
+    )
+    print(
+        "0.534 s 틱마다 리드를 다시 풀고 다음 틱의 해로 포탑을 돌린다(방위 40°/s, 고각 5°/s, 포탑 각도는 정확히 안다고 둠)."
+    )
+    print(
+        "`hswa+intercept`는 매 틱 `lead.plan_shot`으로 포탑이 제때 닿는 가장 이른 틱의 해를 골라 돌린다(나머지는 다음 틱의 해를 따라감)."
+    )
+    print(
+        "지금 포신각으로 쏘면 예측 겨냥점을 0.5 m 안으로 지날 때 쏜다(`lead.predicted_miss`). 8 s 안에 못 쏘면 '못 쏨'이다."
+    )
+    print(
+        "명중은 실제 주행(참값)에 대해 포탄이 히트박스를 지나는지로 판정한다. 못 쏜 이유의 괄호는 마지막 틱에 해가 막힌 사유다.\n"
+    )
+    print(
+        "| 예측 | R | 교전 수 | 쏨 | 발사까지 중앙 (s) | 명중률 (쏜 것 중) | 명중률 (전체) | 겨냥점 최근접 중앙 / 90% (m) | 못 쏜 이유 |"
+    )
     print("|---|---|---|---|---|---|---|---|---|")
     for kind in kinds:
         for R in Rs:
@@ -303,12 +360,20 @@ class SynthTrack(Track):
 
 def crossing(ds=(10, 15, 20, 30, 50), vs=(10.0, 19.5), kinds=("oracle", "hswa")):
     print("## 3. 근거리 횡단 (등속 직선 표적)\n")
-    print("아군은 원점, 적은 z = d 선을 +x로 지나간다. 적이 아군보다 15 m 앞(x = -15)일 때 교전을 시작하고, 포탑은 그때 적 위치를 본다.")
-    print("최대 시선 각속도는 가장 가까울 때 v/d다. 포탑 방위 선회는 40°/s다. 칸: 발사까지 시간(s) / 명중 여부 / 발사 때 적의 x (m, 음수면 다가오는 중).\n")
+    print(
+        "아군은 원점, 적은 z = d 선을 +x로 지나간다. 적이 아군보다 15 m 앞(x = -15)일 때 교전을 시작하고, 포탑은 그때 적 위치를 본다."
+    )
+    print(
+        "최대 시선 각속도는 가장 가까울 때 v/d다. 포탑 방위 선회는 40°/s다. 칸: 발사까지 시간(s) / 명중 여부 / 발사 때 적의 x (m, 음수면 다가오는 중).\n"
+    )
     print("| 예측 | v (m/s) | " + " | ".join(f"d = {d} m" for d in ds) + " |")
     print("|---|---|" + "---|" * len(ds))
     for v in vs:
-        print(f"| 최대 시선 각속도 | {v} | " + " | ".join(f"{math.degrees(v / d):.0f}°/s" for d in ds) + " |")
+        print(
+            f"| 최대 시선 각속도 | {v} | "
+            + " | ".join(f"{math.degrees(v / d):.0f}°/s" for d in ds)
+            + " |"
+        )
     for kind in kinds:
         for v in vs:
             cells = []
@@ -326,7 +391,9 @@ def crossing(ds=(10, 15, 20, 30, 50), vs=(10.0, 19.5), kinds=("oracle", "hswa"))
                     cells.append(f"못 쏨 ({r['reason']})")
                 else:
                     x_fire = tr.pos(t0 + r["t_to_fire"])[0]
-                    cells.append(f"{r['t_to_fire']:.2f} / {'명중' if r['hit'] else '빗나감'} / {x_fire:+.0f}")
+                    cells.append(
+                        f"{r['t_to_fire']:.2f} / {'명중' if r['hit'] else '빗나감'} / {x_fire:+.0f}"
+                    )
             print(f"| {kind} | {v} | " + " | ".join(cells) + " |")
     print()
 

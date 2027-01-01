@@ -4,6 +4,7 @@
  C. DEM 교차: 궤적이 지형(Flat And Hills DEM)과 처음 만나는 점과 실제 착탄의 수평 거리 (terrain 착탄만)
 실행: (repo root) .venv/Scripts/python.exe experiments/ballistics/slope_plane.py [DEM .asc, 기본 data/dem/Terrain005.asc]
 """
+
 import math
 import sys
 import types
@@ -16,10 +17,13 @@ _o = types.ModuleType("scipy.optimize")
 _o.least_squares = None
 sys.modules.setdefault("scipy", types.ModuleType("scipy"))
 sys.modules.setdefault("scipy.optimize", _o)
-from experiments.ballistics.ballistics import CONST, barrel_direction, hull_rotation  # noqa: E402
-from experiments.ballistics.fit_constants import load  # noqa: E402
+from experiments.ballistics.ballistics import CONST, barrel_direction, hull_rotation
+from experiments.ballistics.fit_constants import load
 
-Z = np.loadtxt((sys.argv[1] if len(sys.argv) > 1 else "experiments/ballistics/data/dem/Terrain005.asc"), skiprows=6)[::-1]
+Z = np.loadtxt(
+    (sys.argv[1] if len(sys.argv) > 1 else "experiments/ballistics/data/dem/Terrain005.asc"),
+    skiprows=6,
+)[::-1]
 CS = 0.5859375
 
 
@@ -27,14 +31,27 @@ def dem(x, z):
     i, j = z / CS, x / CS
     i0, j0 = int(i), int(j)
     fi, fj = i - i0, j - j0
-    return Z[i0, j0] * (1 - fi) * (1 - fj) + Z[i0, j0 + 1] * (1 - fi) * fj + Z[i0 + 1, j0] * fi * (1 - fj) + Z[i0 + 1, j0 + 1] * fi * fj
+    return (
+        Z[i0, j0] * (1 - fi) * (1 - fj)
+        + Z[i0, j0 + 1] * (1 - fi) * fj
+        + Z[i0 + 1, j0] * fi * (1 - fj)
+        + Z[i0 + 1, j0 + 1] * fi * fj
+    )
 
 
 def launch(r, c=CONST):
-    u = barrel_direction(r["actual_azimuth"], r["actual_elevation"], r["hull_yaw"], r["hull_pitch"], r["hull_roll"])
+    u = barrel_direction(
+        r["actual_azimuth"], r["actual_elevation"], r["hull_yaw"], r["hull_pitch"], r["hull_roll"]
+    )
     own = np.array([r["own_x"], r["own_y"], r["own_z"]])
     vel = np.array([r["own_vx"], r["own_vy"], r["own_vz"]])
-    p = own + vel * c.lag + hull_rotation(r["hull_yaw"], r["hull_pitch"], r["hull_roll"]) @ np.array([c.px, c.h, c.pz]) + c.d * u
+    p = (
+        own
+        + vel * c.lag
+        + hull_rotation(r["hull_yaw"], r["hull_pitch"], r["hull_roll"])
+        @ np.array([c.px, c.h, c.pz])
+        + c.d * u
+    )
     return p, c.v0 * u
 
 
@@ -80,14 +97,31 @@ def analyse(rows, bias):
                     cd = m[[0, 2]] - hit[[0, 2]]
                     break
                 prev = q
-        out.append(dict(exp=r["exp"], rock=r["rock"], obj=r["obj"], a3d=a3d, plane=float(np.linalg.norm(d)), rng=-float(d @ fwd),
-                        lat=float(d @ side), ang=ang, dem=cdist, dem_rng=(-float(cd @ fwd) if cdist is not None else None),
-                        R=math.hypot(hit[0] - r["own_x"], hit[2] - r["own_z"]), dh=hit[1] - r["own_y"]))
+        out.append(
+            {
+                "exp": r["exp"],
+                "rock": r["rock"],
+                "obj": r["obj"],
+                "a3d": a3d,
+                "plane": float(np.linalg.norm(d)),
+                "rng": -float(d @ fwd),
+                "lat": float(d @ side),
+                "ang": ang,
+                "dem": cdist,
+                "dem_rng": (-float(cd @ fwd) if cdist is not None else None),
+                "R": math.hypot(hit[0] - r["own_x"], hit[2] - r["own_z"]),
+                "dh": hit[1] - r["own_y"],
+            }
+        )
     return out
 
 
 rows = load(["E4", "E4b"])
-bias = float(np.mean([r["impact_y"] - dem(r["impact_x"], r["impact_z"]) for r in rows if r["obj"] == "terrain"]))
+bias = float(
+    np.mean(
+        [r["impact_y"] - dem(r["impact_x"], r["impact_z"]) for r in rows if r["obj"] == "terrain"]
+    )
+)
 print(f"DEM 바이어스(착탄 y - DEM 평균, terrain) {bias:+.3f} m")
 res = analyse(rows, bias)
 
@@ -99,11 +133,16 @@ def summ(name, sel):
     b = np.array([s["plane"] for s in sel])
     rg = np.array([s["rng"] for s in sel])
     dm = np.array([s["dem"] for s in sel if s["dem"] is not None])
-    print(f"| {name} | {len(sel)} | {a.mean():.3f} / {a.max():.3f} | {b.mean():.3f} / {b.max():.3f} | {rg.mean():+.3f} ({rg.min():+.2f}~{rg.max():+.2f}) | "
-          + (f"{dm.mean():.3f} / {dm.max():.3f} ({len(dm)}발)" if len(dm) else "—") + f" | {(b > 0.6).sum()} |")
+    print(
+        f"| {name} | {len(sel)} | {a.mean():.3f} / {a.max():.3f} | {b.mean():.3f} / {b.max():.3f} | {rg.mean():+.3f} ({rg.min():+.2f}~{rg.max():+.2f}) | "
+        + (f"{dm.mean():.3f} / {dm.max():.3f} ({len(dm)}발)" if len(dm) else "—")
+        + f" | {(b > 0.6).sum()} |"
+    )
 
 
-print("\n| 묶음 | 발 | A 3D 평균/최대 | B 평면 수평 평균/최대 | B 사거리 방향 평균 (범위) | C DEM 교차 평균/최대 | B > 0.60 m |")
+print(
+    "\n| 묶음 | 발 | A 3D 평균/최대 | B 평면 수평 평균/최대 | B 사거리 방향 평균 (범위) | C DEM 교차 평균/최대 | B > 0.60 m |"
+)
 print("|---|---|---|---|---|---|---|")
 for ex in ("E4", "E4b"):
     allr = [s for s in res if s["exp"] == ex]
@@ -115,8 +154,12 @@ st = [s for s in res if s["rock"] < 0.05]
 for lo, hi in ((-90, 0), (0, 5), (5, 10), (10, 90)):
     sel = [s for s in st if lo <= s["ang"] < hi]
     if sel:
-        print(f"  [{lo}, {hi})°: {len(sel)}발  3D {np.mean([s['a3d'] for s in sel]):.3f}  평면 {np.mean([s['plane'] for s in sel]):.3f} / 최대 {max(s['plane'] for s in sel):.3f}")
+        print(
+            f"  [{lo}, {hi})°: {len(sel)}발  3D {np.mean([s['a3d'] for s in sel]):.3f}  평면 {np.mean([s['plane'] for s in sel]):.3f} / 최대 {max(s['plane'] for s in sel):.3f}"
+        )
 print("\n평면 오차 상위 6발")
 for s in sorted(res, key=lambda s: -s["plane"])[:6]:
     dm = f"{s['dem']:.2f}" if s["dem"] is not None else "—"
-    print(f"  {s['exp']} obj={s['obj']} R={s['R']:.0f} m dh={s['dh']:+.1f} 착탄각 {s['ang']:+.1f}° rock={s['rock']:.2f}  3D {s['a3d']:.3f}  평면 {s['plane']:.3f} (사거리 {s['rng']:+.2f}, 옆 {s['lat']:+.2f})  DEM {dm}")
+    print(
+        f"  {s['exp']} obj={s['obj']} R={s['R']:.0f} m dh={s['dh']:+.1f} 착탄각 {s['ang']:+.1f}° rock={s['rock']:.2f}  3D {s['a3d']:.3f}  평면 {s['plane']:.3f} (사거리 {s['rng']:+.2f}, 옆 {s['lat']:+.2f})  DEM {dm}"
+    )

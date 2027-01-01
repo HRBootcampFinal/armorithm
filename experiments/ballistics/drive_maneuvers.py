@@ -42,7 +42,9 @@ def append(path, row):
 
 
 def new_segment(now):
-    kind = random.choices(["straight", "turn", "accel", "stop", "zigzag", "reverse"], [3, 4, 2, 1, 2, 1])[0]
+    kind = random.choices(
+        ["straight", "turn", "accel", "stop", "zigzag", "reverse"], [3, 4, 2, 1, 2, 1]
+    )[0]
     ws = random.choice([0.3, 0.5, 0.7, 1.0])
     ad = random.choice([0.2, 0.4, 0.7, 1.0]) * random.choice((-1, 1))
     dur = random.uniform(4.0, 10.0)

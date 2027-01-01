@@ -56,13 +56,32 @@ def parse():
     p.add_argument("--start", default="20,20", help="아군 시작 x,z")
     p.add_argument("--ws", default="0", help="E3: 주행 weight 목록 (쉼표, 0 = 정지 사격)")
     p.add_argument("--accel", type=float, default=9.0, help="E3: 주행 시작 후 사격까지 최소 (s)")
-    p.add_argument("--spots", default=None, help="E4/E5: 사격 자리 목록 'x,z;x,z' (가서 멈춘 뒤 정지 사격)")
-    p.add_argument("--el-frame", default="world", choices=["world", "hull"], help="hull: --el을 차체 기준 고각으로 (고각 한계 안에서 쏨)")
-    p.add_argument("--inward", action="store_true", help="--az를 사격 자리에서 맵 중앙(150,150) 방위에 더하는 오프셋으로 (맵 밖으로 안 나가게)")
-    p.add_argument("--aimpts", default=None, help="히트박스: 적 기준 겨냥점 'lat,h;..' (lat = 시선에 수직 오른쪽 m, h = 적 위치 위 m)")
-    p.add_argument("--from", dest="start_i", type=int, default=0, help="이 번호의 발부터 (서버를 다시 켤 때)")
+    p.add_argument(
+        "--spots", default=None, help="E4/E5: 사격 자리 목록 'x,z;x,z' (가서 멈춘 뒤 정지 사격)"
+    )
+    p.add_argument(
+        "--el-frame",
+        default="world",
+        choices=["world", "hull"],
+        help="hull: --el을 차체 기준 고각으로 (고각 한계 안에서 쏨)",
+    )
+    p.add_argument(
+        "--inward",
+        action="store_true",
+        help="--az를 사격 자리에서 맵 중앙(150,150) 방위에 더하는 오프셋으로 (맵 밖으로 안 나가게)",
+    )
+    p.add_argument(
+        "--aimpts",
+        default=None,
+        help="히트박스: 적 기준 겨냥점 'lat,h;..' (lat = 시선에 수직 오른쪽 m, h = 적 위치 위 m)",
+    )
+    p.add_argument(
+        "--from", dest="start_i", type=int, default=0, help="이 번호의 발부터 (서버를 다시 켤 때)"
+    )
     p.add_argument("--enemy", default="280,20", help="적 시작 x,z")
-    p.add_argument("--route", default=None, help="지형 조사: 'x,z;x,z' 경로를 따라 달리기만 함 (사격 없음)")
+    p.add_argument(
+        "--route", default=None, help="지형 조사: 'x,z;x,z' 경로를 따라 달리기만 함 (사격 없음)"
+    )
     return p.parse_args()
 
 
@@ -72,10 +91,26 @@ ELS = [float(v) for v in ARGS.el.split(",")]
 RELS = [float(v) for v in ARGS.rel.split(",")] if ARGS.rel else [None]
 WS = [float(v) for v in ARGS.ws.split(",")]
 AZS = [float(v) for v in ARGS.az.split(",")]
-SPOTS = [tuple(float(v) for v in sp.split(",")) for sp in ARGS.spots.split(";")] if ARGS.spots else [None]
-ROUTE = [tuple(float(v) for v in sp.split(",")) for sp in ARGS.route.split(";")] if ARGS.route else []
-PLAN = [(el, rel, w, az, sp) for sp in SPOTS for w in WS for rel in RELS for az in AZS for el in ELS for _ in range(ARGS.n)]
-AIMPTS = [tuple(float(v) for v in a.split(",")) for a in ARGS.aimpts.split(";")] if ARGS.aimpts else []
+SPOTS = (
+    [tuple(float(v) for v in sp.split(",")) for sp in ARGS.spots.split(";")]
+    if ARGS.spots
+    else [None]
+)
+ROUTE = (
+    [tuple(float(v) for v in sp.split(",")) for sp in ARGS.route.split(";")] if ARGS.route else []
+)
+PLAN = [
+    (el, rel, w, az, sp)
+    for sp in SPOTS
+    for w in WS
+    for rel in RELS
+    for az in AZS
+    for el in ELS
+    for _ in range(ARGS.n)
+]
+AIMPTS = (
+    [tuple(float(v) for v in a.split(",")) for a in ARGS.aimpts.split(";")] if ARGS.aimpts else []
+)
 if AIMPTS:
     PLAN = [(pt, None, 0.0, None, sp) for sp in SPOTS for pt in AIMPTS for _ in range(ARGS.n)]
 if ROUTE:
@@ -84,7 +119,9 @@ ENDS = ((40.0, 40.0), (260.0, 260.0))  # E3 왕복 주행 양 끝 (대각선)
 SX, SZ = (float(v) for v in ARGS.start.split(","))
 EX, EZ = (float(v) for v in ARGS.enemy.split(","))
 CENTER = (150.0, 150.0)
-ATT_STILL = 0.01  # 차체 자세가 /info 3번 연속 이 안에서 안 변해야 쏨 (E4: 흔들리던 1발만 0.8 m 오차)
+ATT_STILL = (
+    0.01  # 차체 자세가 /info 3번 연속 이 안에서 안 변해야 쏨 (E4: 흔들리던 1발만 0.8 m 오차)
+)
 
 INFO_CSV = DATA / f"info_{RUN}.csv"
 RAW = DATA / f"raw_{RUN}.jsonl"
@@ -144,7 +181,9 @@ def target(el, rel, az, spot=None):
         e, o = inf["enemyPos"], inf["playerPos"]
         b = math.radians(bearing((o["x"], o["z"]), (e["x"], e["z"])))
         pt = (e["x"] + lat * math.cos(b), e["y"] + hgt, e["z"] - lat * math.sin(b))
-        sol = aim_at(pt, (o["x"], o["y"], o["z"]), inf["playerBodyX"], inf["playerBodyY"], inf["playerBodyZ"])
+        sol = aim_at(
+            pt, (o["x"], o["y"], o["z"]), inf["playerBodyX"], inf["playerBodyY"], inf["playerBodyZ"]
+        )
         return sol if sol else (math.degrees(b), 0.0)
     if ARGS.inward:
         pp = inf["playerPos"]
@@ -256,7 +295,11 @@ def get_action():
         def turn_to(goal_heading):
             e = adiff(goal_heading, heading)
             w = min(1.0, max(0.1, abs(e) / (40.0 * dt) * 0.8))
-            act["moveAD"] = {"command": "D" if e > 0 else "A", "weight": round(w, 3)} if abs(e) >= 0.5 else act["moveAD"]
+            act["moveAD"] = (
+                {"command": "D" if e > 0 else "A", "weight": round(w, 3)}
+                if abs(e) >= 0.5
+                else act["moveAD"]
+            )
             return e
 
         def aim():
@@ -293,7 +336,11 @@ def get_action():
                     print(f"[route] {S['ri']}/{len(ROUTE)} {here}")
                 else:
                     e = turn_to(bearing(here, wp))
-                    act["moveWS"] = {"command": "W", "weight": 0.5} if abs(e) < 15 else {"command": "STOP", "weight": 1.0}
+                    act["moveWS"] = (
+                        {"command": "W", "weight": 0.5}
+                        if abs(e) < 15
+                        else {"command": "STOP", "weight": 1.0}
+                    )
         elif phase == "spot":  # E4/E5: 사격 자리로 가서 멈춤
             sp = S["shift"].get(cur[4], cur[4])
             if math.dist(sp, here) < 2.0:
@@ -303,7 +350,11 @@ def get_action():
                 e = turn_to(bearing(here, sp))
                 dist = math.dist(sp, here)
                 w = 0.6 if dist > 20 else 0.25
-                act["moveWS"] = {"command": "W", "weight": w} if abs(e) < 10 else {"command": "STOP", "weight": 1.0}
+                act["moveWS"] = (
+                    {"command": "W", "weight": w}
+                    if abs(e) < 10
+                    else {"command": "STOP", "weight": 1.0}
+                )
         elif phase == "goto":  # E3: 가까운 왕복 끝점으로 이동
             end = min(ENDS, key=lambda e: math.dist(e, here))
             if math.dist(end, here) < 8.0:
@@ -311,7 +362,11 @@ def get_action():
                     S["phase"], S["t_phase"] = "hull", now
             else:
                 e = turn_to(bearing(here, end))
-                act["moveWS"] = {"command": "W", "weight": 0.6} if abs(e) < 10 else {"command": "STOP", "weight": 1.0}
+                act["moveWS"] = (
+                    {"command": "W", "weight": 0.6}
+                    if abs(e) < 10
+                    else {"command": "STOP", "weight": 1.0}
+                )
         elif phase == "hull":  # E3: 반대쪽 끝을 향해 차체 맞추기 (정지 상태)
             far = max(ENDS, key=lambda e: math.dist(e, here))
             if abs(turn_to(bearing(here, far))) < 0.5 and speed < 0.3:
@@ -323,22 +378,38 @@ def get_action():
             prev = S["prev_tur"]
             S["prev_tur"] = (tx, ty)
             run = math.dist(here, S.get("run_from", here))
-            ytol = 2.5 if run < 200 else 6.0  # 주행 중엔 최소 회전 한 틱이 2°를 넘어 1°에 못 맞춤. 실제 각도는 기록됨
+            ytol = (
+                2.5 if run < 200 else 6.0
+            )  # 주행 중엔 최소 회전 한 틱이 2°를 넘어 1°에 못 맞춤. 실제 각도는 기록됨
             if now - S["t_phase"] > ARGS.accel and abs(ey) < ytol and abs(ep) < PITCH_TOL and prev:
                 fire(act, d, now, dt, az_goal, el_goal, tx, ty, False, cur)
         elif phase == "aim":
             az_goal, el_goal, ey, ep = aim()
             prev = S["prev_tur"]
-            still = prev is not None and abs(adiff(tx, prev[0])) < STILL and abs(ty - prev[1]) < STILL
+            still = (
+                prev is not None and abs(adiff(tx, prev[0])) < STILL and abs(ty - prev[1]) < STILL
+            )
             S["prev_tur"] = (tx, ty)
-            tol = YAW_TOL if now - S["t_phase"] < 10.0 else 1.6  # 최소 회전 한 틱(약 2.1°) 때문에 ±1° 언저리에서 흔들리면 넓힘
+            tol = (
+                YAW_TOL if now - S["t_phase"] < 10.0 else 1.6
+            )  # 최소 회전 한 틱(약 2.1°) 때문에 ±1° 언저리에서 흔들리면 넓힘
             act["turretQE"] = axis_cmd(ey, YAW_RATE, YAW_RATE, "EQ", dt, tol)
             if now - S["dbg"] > 10.0:
                 S["dbg"] = now
-                print(f"[aim] {S['i']} ey={ey:+.2f} ep={ep:+.2f} still={still} att={attitude_still()} t={now - S['t_phase']:.0f}s")
-            ok = abs(ey) < tol and abs(ep) < PITCH_TOL and speed < SPEED_TOL and still and attitude_still()
+                print(
+                    f"[aim] {S['i']} ey={ey:+.2f} ep={ep:+.2f} still={still} att={attitude_still()} t={now - S['t_phase']:.0f}s"
+                )
+            ok = (
+                abs(ey) < tol
+                and abs(ep) < PITCH_TOL
+                and speed < SPEED_TOL
+                and still
+                and attitude_still()
+            )
             S["stable"] = S["stable"] + 1 if ok else 0
-            if cur[4] is not None and now - S["t_phase"] > 12.0 and not attitude_still():  # 차체가 떨려 안 멈춤: 5 m 앞으로 옮김
+            if (
+                cur[4] is not None and now - S["t_phase"] > 12.0 and not attitude_still()
+            ):  # 차체가 떨려 안 멈춤: 5 m 앞으로 옮김
                 h = math.radians(heading)
                 S["shift"][cur[4]] = (here[0] + 5 * math.sin(h), here[1] + 5 * math.cos(h))
                 S["phase"], S["t_phase"] = "spot", now
@@ -355,13 +426,12 @@ def get_action():
         elif phase == "quarantine":
             if now - S["t_phase"] > QUARANTINE:
                 S["phase"], S["t_phase"] = "next", now
-        elif phase == "next":
-            if now - S["t_phase"] > 0.5 and now - S["fire_wall"] > RELOAD:
-                if S["i"] >= len(PLAN):
-                    S["phase"] = "done"
-                    print(f"[done] {len(PLAN)}발 끝")
-                else:
-                    S["phase"], S["t_phase"], S["stable"] = start_shot(), now, 0
+        elif phase == "next" and now - S["t_phase"] > 0.5 and now - S["fire_wall"] > RELOAD:
+            if S["i"] >= len(PLAN):
+                S["phase"] = "done"
+                print(f"[done] {len(PLAN)}발 끝")
+            else:
+                S["phase"], S["t_phase"], S["stable"] = start_shot(), now, 0
     return jsonify(act)
 
 
@@ -385,7 +455,9 @@ def fire(act, d, now, dt, az_goal, el_goal, tx, ty, timed_out, cur):
         "note": " ".join(x for x in ("timeout_aim" if timed_out else "", f"rel={rel}" if rel is not None else "", f"w={w}" if w else "", f"spot={sp[0]:.0f},{sp[1]:.0f}" if sp else "", f"el_{ARGS.el_frame}={cur[0]}" if ARGS.el_frame == "hull" else "", enemy_note(cur[0])) if x),
     }  # fmt: skip
     S["phase"], S["t_phase"], S["fire_wall"] = "flying", now, now
-    print(f"[fire] {S['shot']['shot_id']} el={ty:.3f} az={tx:.3f} v=({vx:.2f},{vz:.2f}) {S['shot']['note']}")
+    print(
+        f"[fire] {S['shot']['shot_id']} el={ty:.3f} az={tx:.3f} v=({vx:.2f},{vz:.2f}) {S['shot']['note']}"
+    )
 
 
 def enemy_note(el):
@@ -442,5 +514,7 @@ def other(other):
 
 
 if __name__ == "__main__":
-    print(f"[ballistics] {ARGS.exp} run {RUN}: {len(PLAN)}발, el={ELS}, rel={RELS}, aimpts={len(AIMPTS)}")
+    print(
+        f"[ballistics] {ARGS.exp} run {RUN}: {len(PLAN)}발, el={ELS}, rel={RELS}, aimpts={len(AIMPTS)}"
+    )
     app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False, threaded=True)

@@ -27,7 +27,9 @@ from experiments.ballistics.ballistics import (
 
 TICK = 0.534  # /get_action 주기 (s, aim_resolution 실측)
 YAW_RATE, PITCH_RATE = 40.0, 5.0  # °/s at weight 1 (aim_resolution 실측)
-SLEW_OVERHEAD = 2 * TICK  # 닫힌 루프 조준이 이상 선회시간보다 더 걸린 시간 (aimloop: 0.5–1.5 s, 평균 약 1.1 s)
+SLEW_OVERHEAD = (
+    2 * TICK
+)  # 닫힌 루프 조준이 이상 선회시간보다 더 걸린 시간 (aimloop: 0.5–1.5 s, 평균 약 1.1 s)
 EL_MIN, EL_MAX = -5.0, 10.0  # 고각 한계, 차체 기준 (°)
 AIM_HEIGHT = 0.6  # 적 위치 위 겨냥 높이 (m): 차체 중심 (results.md 검증 판정)
 VMAX = 19.6  # 전차 최고 속도 (m/s)
@@ -84,7 +86,9 @@ class Lead:
 def flight_time(az, el, point, own_pos, own: Own, c: Constants = CONST):
     """보고 포신각 (az, el)로 쏠 때 포구에서 point까지 비행 시간 (tau 포함)"""
     u = barrel_direction(az, el, own.hull_yaw, own.hull_pitch, own.hull_roll)
-    pivot = own_pos + hull_rotation(own.hull_yaw, own.hull_pitch, own.hull_roll) @ np.array([c.px, c.h, c.pz])
+    pivot = own_pos + hull_rotation(own.hull_yaw, own.hull_pitch, own.hull_roll) @ np.array(
+        [c.px, c.h, c.pz]
+    )
     m = pivot + c.d * u
     D = float(np.hypot(point[0] - m[0], point[2] - m[2]))
     return D / (c.v0 * float(np.hypot(u[0], u[2]))) + c.tau
@@ -101,7 +105,9 @@ def _step(t_hit, own: Own, target, latency, include_slew, c, overhead=SLEW_OVERH
         if sol is None:
             return None
         az, el = sol
-        t_new = latency + (slew_time(own.turret_az, own.turret_el, az, el, overhead) if include_slew else 0.0)
+        t_new = latency + (
+            slew_time(own.turret_az, own.turret_el, az, el, overhead) if include_slew else 0.0
+        )
         if abs(t_new - t_fire) < 1e-6:
             break
         t_fire = t_new
@@ -115,8 +121,17 @@ def _limits_reason(az, el, own: Own):
     return "" if lo - 1e-6 <= el <= hi + 1e-6 else "el_limit"
 
 
-def solve_lead(own: Own, target, latency=0.0, include_slew=True, tol=1e-3, max_iter=30, t_max=8.0, c: Constants = CONST,
-               slew_overhead=SLEW_OVERHEAD):
+def solve_lead(
+    own: Own,
+    target,
+    latency=0.0,
+    include_slew=True,
+    tol=1e-3,
+    max_iter=30,
+    t_max=8.0,
+    c: Constants = CONST,
+    slew_overhead=SLEW_OVERHEAD,
+):
     """움직이는 적을 맞히는 사격 해.
 
     target(t): t초 뒤 적 겨냥점 (x, y, z). latency: 지금부터 가장 빠른 발사까지 (s).
@@ -173,7 +188,9 @@ def constant_velocity(pos, vel, aim_height=AIM_HEIGHT):
     return lambda t: pos + vel * t + np.array([0.0, aim_height, 0.0])
 
 
-def hswa(pos, speed, heading, yaw_rate=0.0, accel=0.0, reverse=False, aim_height=AIM_HEIGHT, step=0.05):
+def hswa(
+    pos, speed, heading, yaw_rate=0.0, accel=0.0, reverse=False, aim_height=AIM_HEIGHT, step=0.05
+):
     """/info 한 번(+ 직전 한 번)으로 만든 등가속 선회 예측 (predict_motion.py의 hswa와 같음).
 
     pos: enemyPos, speed: enemySpeed (m/s), heading: enemyBodyX (°), yaw_rate: °/s, accel: m/s².
@@ -205,8 +222,12 @@ def hswa_from_info(prev, cur, aim_height=AIM_HEIGHT):
     reverse = dx * math.sin(th) + dz * math.cos(th) < 0
     yaw_rate = adiff(cur["enemyBodyX"], prev["enemyBodyX"]) / dt
     accel = (cur["enemySpeed"] - prev["enemySpeed"]) / dt
-    speed = min(cur["enemySpeed"], VMAX)  # 재시작 직후 첫 /info 속도가 튈 때가 있음 (motion_prediction.md)
-    return hswa((p1["x"], p1["y"], p1["z"]), speed, cur["enemyBodyX"], yaw_rate, accel, reverse, aim_height)
+    speed = min(
+        cur["enemySpeed"], VMAX
+    )  # 재시작 직후 첫 /info 속도가 튈 때가 있음 (motion_prediction.md)
+    return hswa(
+        (p1["x"], p1["y"], p1["z"]), speed, cur["enemyBodyX"], yaw_rate, accel, reverse, aim_height
+    )
 
 
 def predicted_miss(own: Own, target, t_fire=0.0, c: Constants = CONST, t_max=4.0, dt=0.004):
@@ -216,7 +237,11 @@ def predicted_miss(own: Own, target, t_fire=0.0, c: Constants = CONST, t_max=4.0
     """
     o = own.at(t_fire, c)
     u = barrel_direction(own.turret_az, own.turret_el, own.hull_yaw, own.hull_pitch, own.hull_roll)
-    m = o + hull_rotation(own.hull_yaw, own.hull_pitch, own.hull_roll) @ np.array([c.px, c.h, c.pz]) + c.d * u
+    m = (
+        o
+        + hull_rotation(own.hull_yaw, own.hull_pitch, own.hull_roll) @ np.array([c.px, c.h, c.pz])
+        + c.d * u
+    )
     v = c.v0 * u
     best, best_s = float("inf"), None
     for s in np.arange(0.0, t_max, dt):

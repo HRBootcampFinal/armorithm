@@ -157,7 +157,9 @@ def get_action():
                     "axis": ax, "weight": w, "sign": sg, "tick_s": round(tick, 4), "delta_deg": delta,
                     "expect_deg": sg * w * rate * tick, "before_x": x0, "before_y": y0,
                     "after_x": x1, "after_y": y1})  # fmt: skip
-                print(f"[step] {ax} w={w} sg={sg:+d} delta={delta:+.4f} expect={sg * w * rate * tick:+.4f} tick={tick:.3f}")
+                print(
+                    f"[step] {ax} w={w} sg={sg:+d} delta={delta:+.4f} expect={sg * w * rate * tick:+.4f} tick={tick:.3f}"
+                )
                 S["i"] += 1
                 S["pending"] = None
                 pend = None
@@ -208,7 +210,9 @@ def get_action():
                     "goal_x": gx, "goal_y": gy, "dyaw": adiff(gx, S["start"][0]), "dpitch": gy - S["start"][1],
                     "final_x": x1, "final_y": y1, "err_x": ex, "err_y": ey, "cmd_ticks": S["ticks"],
                     "t_to_in": round(fi[0] - S["t0"], 3), "timeout": S["ticks"] > 80})  # fmt: skip
-                print(f"[loop] wmin={wmin} k={k} dyaw={adiff(gx, S['start'][0]):+.2f} ex={ex:+.4f} ey={ey:+.4f} ticks={S['ticks']} t={fi[0] - S['t0']:.2f}")
+                print(
+                    f"[loop] wmin={wmin} k={k} dyaw={adiff(gx, S['start'][0]):+.2f} ex={ex:+.4f} ey={ey:+.4f} ticks={S['ticks']} t={fi[0] - S['t0']:.2f}"
+                )
                 S["j"] += 1
                 S["goal"] = None
             return jsonify(act)

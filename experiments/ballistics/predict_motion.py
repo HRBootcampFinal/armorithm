@@ -122,7 +122,14 @@ def evaluate(files, models, noise, seed=0):
                     tr = truth(t, xz, tq)
                     moving = np.linalg.norm(xz[i] - xz[i - 1]) / (t[i] - t[i - 1]) > 1.0
                     for m in models:
-                        e = float(np.linalg.norm(predict(m, t[: i + 1], po_all[: i + 1], tq, sp[: i + 1], hd[: i + 1]) - tr))
+                        e = float(
+                            np.linalg.norm(
+                                predict(
+                                    m, t[: i + 1], po_all[: i + 1], tq, sp[: i + 1], hd[: i + 1]
+                                )
+                                - tr
+                            )
+                        )
                         err[(m, s, h)].append(e)
                         if s == noise[0] and moving:
                             err.setdefault((m, "moving", h), []).append(e)
@@ -145,20 +152,28 @@ def main():
     models = ["hold", "cv2", "cv3", "cv4", "ctrv", "hs", "hsw", "hswa"]
     obs = [load(f) for f in files]
     dt = np.concatenate([np.diff(o[0]) for o in obs])
-    sp = np.concatenate([np.linalg.norm(np.diff(o[1], axis=0), axis=1) / np.diff(o[0]) for o in obs])  # 위치 차분 (첫 /info의 속도 값이 튈 때가 있음)
-    print(f"# 적 기동 예측 오차\n\n파일 {len(files)}개, 관측 {sum(len(o[0]) for o in obs)}개 ({dt.sum() / 60:.1f}분), "
-          f"관측 간격 중앙 {np.median(dt):.3f} s, 속도 최대 {sp.max():.1f} m/s\n")
+    sp = np.concatenate(
+        [np.linalg.norm(np.diff(o[1], axis=0), axis=1) / np.diff(o[0]) for o in obs]
+    )  # 위치 차분 (첫 /info의 속도 값이 튈 때가 있음)
+    print(
+        f"# 적 기동 예측 오차\n\n파일 {len(files)}개, 관측 {sum(len(o[0]) for o in obs)}개 ({dt.sum() / 60:.1f}분), "
+        f"관측 간격 중앙 {np.median(dt):.3f} s, 속도 최대 {sp.max():.1f} m/s\n"
+    )
     err, cls = evaluate(files, models, noise)
     n_mv = len(err[(models[0], "moving", HS[0])])
     print(f"## 움직이는 표적만 (잡음 {noise[0]} m, 지금 속도 > 1 m/s, {n_mv}개 시점)\n")
-    print("수평 오차 m, 평균 / 90%, 괄호는 오차 < 0.6 m / < 1.8 m 비율. 0.6 m는 탄도 합격 기준(정면 반폭의 1/3), 1.8 m는 정면 차체 반폭이다.\n")
+    print(
+        "수평 오차 m, 평균 / 90%, 괄호는 오차 < 0.6 m / < 1.8 m 비율. 0.6 m는 탄도 합격 기준(정면 반폭의 1/3), 1.8 m는 정면 차체 반폭이다.\n"
+    )
     print("| 모델 | " + " | ".join(f"{h} s" for h in HS) + " |")
     print("|---|" + "---|" * len(HS))
     for m in models:
         cells = []
         for h in HS:
             v = np.array(err[(m, "moving", h)])
-            cells.append(f"{v.mean():.2f} / {q(list(v), 90):.2f} ({np.mean(v < 0.6):.0%} / {np.mean(v < 1.8):.0%})")
+            cells.append(
+                f"{v.mean():.2f} / {q(list(v), 90):.2f} ({np.mean(v < 0.6):.0%} / {np.mean(v < 1.8):.0%})"
+            )
         print(f"| {m} | " + " | ".join(cells) + " |")
     print()
     for s in noise:
@@ -166,7 +181,10 @@ def main():
         print("| 모델 | " + " | ".join(f"{h} s" for h in HS) + " |")
         print("|---|" + "---|" * len(HS))
         for m in models:
-            cells = [f"{np.mean(err[(m, s, h)]):.2f} / {q(err[(m, s, h)], 90):.2f} / {max(err[(m, s, h)]):.2f}" for h in HS]
+            cells = [
+                f"{np.mean(err[(m, s, h)]):.2f} / {q(err[(m, s, h)], 90):.2f} / {max(err[(m, s, h)]):.2f}"
+                for h in HS
+            ]
             print(f"| {m} | " + " | ".join(cells) + " |")
         print()
     s0 = noise[0]
@@ -174,7 +192,10 @@ def main():
     print("| 모델 | " + " | ".join(f"{h} s" for h in HS) + " |")
     print("|---|" + "---|" * len(HS))
     for m in models:
-        cells = [f"{np.mean(np.array(err[(m, s0, h)]) < 0.6):.0%} / {np.mean(np.array(err[(m, s0, h)]) < 1.8):.0%}" for h in HS]
+        cells = [
+            f"{np.mean(np.array(err[(m, s0, h)]) < 0.6):.0%} / {np.mean(np.array(err[(m, s0, h)]) < 1.8):.0%}"
+            for h in HS
+        ]
         print(f"| {m} | " + " | ".join(cells) + " |")
     print()
     print("## 기동 종류별 (잡음 0, 움직이는 중, 평균 / 90%)\n")
@@ -182,7 +203,10 @@ def main():
     for h in (1.0, 2.0):
         print(f"### H = {h} s\n\n| 모델 | " + " | ".join(segs) + " |\n|---|" + "---|" * len(segs))
         for m in models:
-            cells = [f"{np.mean(cls.get((m, h, g, True), [np.nan])):.2f} / {q(cls.get((m, h, g, True), []), 90):.2f}" for g in segs]
+            cells = [
+                f"{np.mean(cls.get((m, h, g, True), [np.nan])):.2f} / {q(cls.get((m, h, g, True), []), 90):.2f}"
+                for g in segs
+            ]
             print(f"| {m} | " + " | ".join(cells) + " |")
         print()
 

@@ -47,7 +47,14 @@ RELOAD = 6.5  # 발사 후 다음 발까지 (s)
 TRACK_LIMIT = 12.0  # 한 발 추적 제한 (s)
 FIRE_TOL = 0.5  # 예측 최근접 거리 (m)
 HALF_W, HALF_L, TOP = 1.85, 2.07, 1.2
-SCENARIOS = ["cross60_10", "cross60_19", "cross35_15", "approach100_15", "recede50_10", "circle80_15"]
+SCENARIOS = [
+    "cross60_10",
+    "cross60_19",
+    "cross35_15",
+    "approach100_15",
+    "recede50_10",
+    "circle80_15",
+]
 
 
 # ---------------- 가상 표적 ----------------
@@ -59,7 +66,9 @@ def target_fn(sc, own_xz, y0):
     ox, oz = own_xz
 
     def world(a, b):  # 아군 기준 국소 좌표 (a = 오른쪽, b = 앞) -> 월드, rot만큼 돌림
-        return ox + a * math.cos(rot) + b * math.sin(rot), oz - a * math.sin(rot) + b * math.cos(rot)
+        return ox + a * math.cos(rot) + b * math.sin(rot), oz - a * math.sin(rot) + b * math.cos(
+            rot
+        )
 
     if kind.startswith("cross"):
         d, v = (float(x) for x in kind[5:].split("_"))
@@ -103,9 +112,21 @@ def serve(args):
     shots_csv, info_csv = DATA / f"leadfire_{run}.csv", DATA / f"leadfire_info_{run}.csv"
     tick_csv = DATA / f"leadfire_tick_{run}.csv"  # 틱마다 /get_action의 turret 값과 추정값
     rnd = random.Random(args.seed)
-    plan = [{"kind": SCENARIOS[i % len(SCENARIOS)], "rot": rnd.uniform(0, 360)} for i in range(args.n)]
+    plan = [
+        {"kind": SCENARIOS[i % len(SCENARIOS)], "rot": rnd.uniform(0, 360)} for i in range(args.n)
+    ]
     lock = threading.Lock()
-    S = {"info": [], "cmds": [], "acts": [], "phase": "settle", "i": 0, "T0": None, "shot": None, "t_last_fire": 0.0, "raw": False}
+    S = {
+        "info": [],
+        "cmds": [],
+        "acts": [],
+        "phase": "settle",
+        "i": 0,
+        "T0": None,
+        "shot": None,
+        "t_last_fire": 0.0,
+        "raw": False,
+    }
 
     def append(path, row):
         new = not path.exists()
@@ -160,8 +181,14 @@ def serve(args):
                               "tur_x": d.get("playerTurretX"), "tur_y": d.get("playerTurretY"), "body_x": d.get("playerBodyX"),
                               "body_y": d.get("playerBodyY"), "body_z": d.get("playerBodyZ"), "speed": d.get("playerSpeed")})  # fmt: skip
             sh = S["shot"]
-            if sh is not None and "act_az" not in sh and now > sh["fire_wall"] + 0.05:  # 발사 뒤 첫 /info: 실제 포신각
-                sh["act_az"], sh["act_el"], sh["act_info_wall"] = d["playerTurretX"], d["playerTurretY"], now
+            if (
+                sh is not None and "act_az" not in sh and now > sh["fire_wall"] + 0.05
+            ):  # 발사 뒤 첫 /info: 실제 포신각
+                sh["act_az"], sh["act_el"], sh["act_info_wall"] = (
+                    d["playerTurretX"],
+                    d["playerTurretY"],
+                    now,
+                )
         return jsonify({"status": "success", "message": "Data received"})
 
     def finish(sh, note=""):
@@ -171,7 +198,9 @@ def serve(args):
                                           "act_az", "act_el", "act_info_wall", "impact_x", "impact_y", "impact_z", "impact_obj",
                                           "impact_wall", "n_ticks", "note")}  # fmt: skip
         append(shots_csv, row)
-        print(f"[shot {sh['shot']}] {sh['kind']} {sh.get('note', '')} impact=({sh.get('impact_x', '')}, {sh.get('impact_z', '')})")
+        print(
+            f"[shot {sh['shot']}] {sh['kind']} {sh.get('note', '')} impact=({sh.get('impact_x', '')}, {sh.get('impact_z', '')})"
+        )
 
     @app.route("/get_action", methods=["POST"])
     def get_action():
@@ -203,9 +232,15 @@ def serve(args):
                     S["shot"], S["phase"] = None, "reload"
                 return jsonify(act)
             if ph == "reload":
-                if now - S["t_last_fire"] >= RELOAD and (S["shot"] is None or "act_az" in S["shot"]):
+                if now - S["t_last_fire"] >= RELOAD and (
+                    S["shot"] is None or "act_az" in S["shot"]
+                ):
                     S["i"] += 1
-                    S["phase"], S["T0"], S["shot"] = ("done" if S["i"] >= len(plan) else "track"), None, None
+                    S["phase"], S["T0"], S["shot"] = (
+                        ("done" if S["i"] >= len(plan) else "track"),
+                        None,
+                        None,
+                    )
                     if S["phase"] == "done":
                         print("[done]")
                 return jsonify(act)
@@ -226,7 +261,14 @@ def serve(args):
                               "info_x": inf["playerTurretX"], "info_y": inf["playerTurretY"], "info_wall": inf["_wall"]})  # fmt: skip
             if args.use_req and "x" in rt:  # /get_action이 주는 지금 포탑 각도를 쓴다
                 az, el = rt["x"] % 360.0, rt["y"]
-            own = Own((pp["x"], pp["y"], pp["z"]), az, el, inf["playerBodyX"], inf["playerBodyY"], inf["playerBodyZ"])
+            own = Own(
+                (pp["x"], pp["y"], pp["z"]),
+                az,
+                el,
+                inf["playerBodyX"],
+                inf["playerBodyY"],
+                inf["playerBodyZ"],
+            )
             base = {"shot": S["i"], "kind": sc["kind"], "rot": round(sc["rot"], 2), "T0": S["T0"], "own_x": pp["x"], "own_y": pp["y"],
                     "own_z": pp["z"], "hull_yaw": inf["playerBodyX"], "hull_pitch": inf["playerBodyY"], "hull_roll": inf["playerBodyZ"]}  # fmt: skip
             if trel > TRACK_LIMIT:
@@ -242,7 +284,9 @@ def serve(args):
                     S["shot"] = {**base, "fire_wall": now, "est_az": az, "est_el": el, "req_az": rt.get("x"), "req_el": rt.get("y"), "lead_az": L.az, "lead_el": L.el,
                                  "lead_t_flight": L.t_flight, "pred_miss": pm, "n_ticks": S["n_ticks"]}  # fmt: skip
                     S["phase"] = "flying"
-                    print(f"[fire {S['i']}] t={trel:.2f} est=({az:.2f},{el:.2f}) lead=({L.az:.2f},{L.el:.2f}) pm={pm:.2f}")
+                    print(
+                        f"[fire {S['i']}] t={trel:.2f} est=({az:.2f},{el:.2f}) lead=({L.az:.2f},{L.el:.2f}) pm={pm:.2f}"
+                    )
                     return jsonify(act)
             Ln = solve_lead(own, tg, latency=dt, include_slew=False)
             cand = [x for x in (Ln, L) if x.az is not None]
@@ -261,7 +305,17 @@ def serve(args):
                 act["turretQE"] = {"command": "E" if eaz > 0 else "Q", "weight": round(waz, 4)}
             if wel > 1e-4:
                 act["turretRF"] = {"command": "R" if eel > 0 else "F", "weight": round(wel, 4)}
-            S["cmds"] = (S["cmds"] + [(now, now + dt, math.copysign(waz * YAW_RATE, eaz), math.copysign(wel * PITCH_RATE, eel))])[-20:]
+            S["cmds"] = (
+                S["cmds"]
+                + [
+                    (
+                        now,
+                        now + dt,
+                        math.copysign(waz * YAW_RATE, eaz),
+                        math.copysign(wel * PITCH_RATE, eel),
+                    )
+                ]
+            )[-20:]
         return jsonify(act)
 
     @app.route("/update_bullet", methods=["POST"])
@@ -271,9 +325,19 @@ def serve(args):
         with lock:
             sh = S["shot"]
             if S["phase"] == "flying" and sh is not None:
-                sh.update({"impact_x": b.get("x"), "impact_y": b.get("y"), "impact_z": b.get("z"), "impact_obj": b.get("hit"), "impact_wall": now})
+                sh.update(
+                    {
+                        "impact_x": b.get("x"),
+                        "impact_y": b.get("y"),
+                        "impact_z": b.get("z"),
+                        "impact_obj": b.get("hit"),
+                        "impact_wall": now,
+                    }
+                )
                 S["phase"] = "reload"
-                if "act_az" not in sh:  # 실제 포신각은 다음 /info에서. reload 동안 기다렸다가 적는다
+                if (
+                    "act_az" not in sh
+                ):  # 실제 포신각은 다음 /info에서. reload 동안 기다렸다가 적는다
                     threading.Timer(1.2, lambda s=sh: finish(s)).start()
                 else:
                     finish(sh)
@@ -300,12 +364,22 @@ def shell(own_pos, az, el, hull):
 
 def analyze(files):
     print("# 리드 사격 실사격 (가상 이동 표적)\n")
-    print("실제 포신각은 발사 뒤 첫 /info 값이다. '지면 착탄 차'는 그 포신각으로 모델이 계산한 지면 착탄점과 실제 착탄점의 수평 거리다.")
-    print("'가상 최근접'은 그 포신각·발사 시각으로 그린 궤적이 가상 표적 겨냥점(높이 0.6 m)에 가장 가까이 간 거리, '명중'은 히트박스 통과 여부다.\n")
+    print(
+        "실제 포신각은 발사 뒤 첫 /info 값이다. '지면 착탄 차'는 그 포신각으로 모델이 계산한 지면 착탄점과 실제 착탄점의 수평 거리다."
+    )
+    print(
+        "'가상 최근접'은 그 포신각·발사 시각으로 그린 궤적이 가상 표적 겨냥점(높이 0.6 m)에 가장 가까이 간 거리, '명중'은 히트박스 통과 여부다.\n"
+    )
     for f in files:
         with open(f, encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
-        req = bool(rows) and all(r.get("req_az") and r.get("est_az") and abs(float(r["req_az"]) - float(r["est_az"])) < 1e-6 for r in rows if r.get("fire_wall"))
+        req = bool(rows) and all(
+            r.get("req_az")
+            and r.get("est_az")
+            and abs(float(r["req_az"]) - float(r["est_az"])) < 1e-6
+            for r in rows
+            if r.get("fire_wall")
+        )
         src = "/get_action의 turret 값" if req else "/info 각도 + 보낸 명령으로 추정"
         print(f"## {Path(f).name} (포탑 각도: {src})\n")
         analyze_rows(rows)
@@ -313,12 +387,16 @@ def analyze(files):
 
 
 def analyze_rows(rows):
-    print("| 발 | 표적 | 추적 틱 | 발사까지 (s) | 사격 판단에 쓴 포신각 - 실제 방위 / 고각 (°) | 지면 착탄 차 (m) | 착탄 시각 차 (s) | 가상 최근접 (m) | 명중 | 비고 |")
+    print(
+        "| 발 | 표적 | 추적 틱 | 발사까지 (s) | 사격 판단에 쓴 포신각 - 실제 방위 / 고각 (°) | 지면 착탄 차 (m) | 착탄 시각 차 (s) | 가상 최근접 (m) | 명중 | 비고 |"
+    )
     print("|---|---|---|---|---|---|---|---|---|---|")
     stats = {"n": 0, "hit": 0, "miss": [], "gnd": [], "daz": [], "del": []}
     for r in rows:
         if not r.get("fire_wall"):
-            print(f"| {r['shot']} | {r['kind']} | {r['n_ticks']} | — | — | — | — | — | 못 쏨 | {r['note']} |")
+            print(
+                f"| {r['shot']} | {r['kind']} | {r['n_ticks']} | — | — | — | — | — | 못 쏨 | {r['note']} |"
+            )
             stats["n"] += 1
             continue
         own = np.array([float(r["own_x"]), float(r["own_y"]), float(r["own_z"])])
@@ -327,14 +405,26 @@ def analyze_rows(rows):
         t_fire = float(r["fire_wall"]) - float(r["T0"])
         daz = adiff(float(r["est_az"]), float(r["act_az"])) if r["act_az"] else float("nan")
         dl = float(r["est_el"]) - float(r["act_el"]) if r["act_el"] else float("nan")
-        az, el = (float(r["act_az"]), float(r["act_el"])) if r["act_az"] else (float(r["est_az"]), float(r["est_el"]))
+        az, el = (
+            (float(r["act_az"]), float(r["act_el"]))
+            if r["act_az"]
+            else (float(r["est_az"]), float(r["est_el"]))
+        )
         m, v = shell(own, az, el, hull)
         # 지면 착탄 (아군 높이 - 0.13, ballistics.trajectory와 같음)
         gy = own[1] - 0.13
         tg_ = (v[1] + math.sqrt(v[1] ** 2 + 2 * C.g * (m[1] - gy))) / C.g
         gp = m + v * tg_ + np.array([0, -0.5 * C.g * tg_**2, 0])
-        gnd = math.hypot(gp[0] - float(r["impact_x"]), gp[2] - float(r["impact_z"])) if r["impact_x"] else float("nan")
-        dtime = (float(r["impact_wall"]) - float(r["fire_wall"])) - (tg_ + C.tau) if r["impact_wall"] else float("nan")
+        gnd = (
+            math.hypot(gp[0] - float(r["impact_x"]), gp[2] - float(r["impact_z"]))
+            if r["impact_x"]
+            else float("nan")
+        )
+        dtime = (
+            (float(r["impact_wall"]) - float(r["fire_wall"])) - (tg_ + C.tau)
+            if r["impact_wall"]
+            else float("nan")
+        )
         hit, best = False, 1e9
         for s in np.arange(0.0, tg_, 0.002):
             p = m + v * s + np.array([0, -0.5 * C.g * s * s, 0])
@@ -358,19 +448,29 @@ def analyze_rows(rows):
     print()
     if stats["miss"]:
         print(f"- 쏜 발 {len(stats['miss'])} / 전체 {stats['n']}, 가상 명중 {stats['hit']}발.")
-        print(f"- 가상 최근접 평균 {np.mean(stats['miss']):.2f} m, 최대 {max(stats['miss']):.2f} m.")
+        print(
+            f"- 가상 최근접 평균 {np.mean(stats['miss']):.2f} m, 최대 {max(stats['miss']):.2f} m."
+        )
     if stats["gnd"]:
         print(f"- 지면 착탄 차 평균 {np.mean(stats['gnd']):.2f} m, 최대 {max(stats['gnd']):.2f} m.")
     if stats["daz"]:
-        print(f"- 포신각 추정 오차 |방위| 평균 {np.mean(stats['daz']):.3f}°, 최대 {max(stats['daz']):.3f}° / |고각| 평균 {np.mean(stats['del']):.3f}°, 최대 {max(stats['del']):.3f}°.")
+        print(
+            f"- 포신각 추정 오차 |방위| 평균 {np.mean(stats['daz']):.3f}°, 최대 {max(stats['daz']):.3f}° / |고각| 평균 {np.mean(stats['del']):.3f}°, 최대 {max(stats['del']):.3f}°."
+        )
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=12)
     ap.add_argument("--seed", type=int, default=3)
-    ap.add_argument("--use-req", action="store_true", help="포탑 각도로 /get_action의 turret 값을 쓴다 (기본: /info + 명령 추정)")
-    ap.add_argument("--analyze", nargs="*", default=None, help="분석할 leadfire_<run>.csv (없으면 전부)")
+    ap.add_argument(
+        "--use-req",
+        action="store_true",
+        help="포탑 각도로 /get_action의 turret 값을 쓴다 (기본: /info + 명령 추정)",
+    )
+    ap.add_argument(
+        "--analyze", nargs="*", default=None, help="분석할 leadfire_<run>.csv (없으면 전부)"
+    )
     a = ap.parse_args()
     if a.analyze is not None:
         analyze(a.analyze or sorted(glob.glob(str(DATA / "leadfire_2*.csv"))))

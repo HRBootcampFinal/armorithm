@@ -70,19 +70,25 @@ def main():
 
     exps = sys.argv[1].split(",") if len(sys.argv) > 1 else ["E4"]
     rows = load(exps)
-    print(f"{','.join(exps)} {len(rows)}발, 상수: v0={c.v0:.3f} h={c.h:.3f} d={c.d:.3f} px={c.px:.3f} pz={c.pz:.3f}")
+    print(
+        f"{','.join(exps)} {len(rows)}발, 상수: v0={c.v0:.3f} h={c.h:.3f} d={c.d:.3f} px={c.px:.3f} pz={c.pz:.3f}"
+    )
     res = {}
     for hyp in "ABCD":
         errs = []
         for r in rows:
-            hit, t = predict(r, c, hyp)
+            hit, _t = predict(r, c, hyp)
             errs.append(float(np.linalg.norm(hit - [r["impact_x"], r["impact_y"], r["impact_z"]])))
         res[hyp] = errs
         fin = [e for e in errs if math.isfinite(e)]
         st = [e for e, r in zip(errs, rows) if r["rock"] < 0.05]
-        print(f"가설 {hyp}: 평균 {np.mean(fin):.3f} m, 중앙 {np.median(fin):.3f} m, 최대 {np.max(fin):.3f} m ({len(fin)}발)"
-              f" / 차체 안정 {len(st)}발: 평균 {np.mean(st):.3f} m, 최대 {np.max(st):.3f} m")
-    print("\n| spot | 차체 pitch/roll (°) | az / el (°) | 고도차 (m) | 떨림 (°) | A (m) | B (m) | C (m) | D (m) |\n|---|---|---|---|---|---|---|---|---|")
+        print(
+            f"가설 {hyp}: 평균 {np.mean(fin):.3f} m, 중앙 {np.median(fin):.3f} m, 최대 {np.max(fin):.3f} m ({len(fin)}발)"
+            f" / 차체 안정 {len(st)}발: 평균 {np.mean(st):.3f} m, 최대 {np.max(st):.3f} m"
+        )
+    print(
+        "\n| spot | 차체 pitch/roll (°) | az / el (°) | 고도차 (m) | 떨림 (°) | A (m) | B (m) | C (m) | D (m) |\n|---|---|---|---|---|---|---|---|---|"
+    )
     for i, r in enumerate(rows):
         sg = lambda a: a - 360 if a > 180 else a
         print(

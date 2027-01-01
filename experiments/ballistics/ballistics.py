@@ -169,7 +169,9 @@ def aim_at(point, own_pos, hull_yaw=0.0, hull_pitch=0.0, hull_roll=0.0, c: Const
         el_t = float(np.degrees(np.arctan((D - np.sqrt(disc)) / (2 * a))))
     az_r = az_t
     for _ in range(20):  # 보고 방위(포탑 몸체)와 포신 실제 방위의 차이를 되풀이로 맞춤
-        e = (_azimuth(barrel_direction(az_r, el_t, hull_yaw, hull_pitch, hull_roll)) - az_t + 180.0) % 360.0 - 180.0
+        e = (
+            _azimuth(barrel_direction(az_r, el_t, hull_yaw, hull_pitch, hull_roll)) - az_t + 180.0
+        ) % 360.0 - 180.0
         az_r -= e
         if abs(e) < 1e-9:
             break
