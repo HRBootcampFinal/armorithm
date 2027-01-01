@@ -147,3 +147,22 @@
 
 - DEM을 쓰는 네 스크립트는 인자를 안 주면 [data/dem/Terrain005.asc](data/dem/Terrain005.asc)를 쓴다. 다른 DEM은 경로를 첫 인자로 준다.
 - `Terrain005.asc`는 시뮬레이터 에셋(`sharedassets0.assets`의 TerrainData)에서 UnityPy로 뽑은 Flat And Hills 지형이다. 513×513, 셀 0.5859 m. 첫 줄이 북쪽(z = 300)이라 읽은 뒤 위아래를 뒤집는다. 아군 위치 높이와는 0.04 m 안으로 맞지만, 경사 착탄 59발 중 34발은 DEM보다 0.3~19 m 낮게 찍혀 있다(2.7절).
+
+## 6. 실험 데이터 보관
+
+`experiments/ballistics/data/`는 `.gitignore`의 `data/` 규칙과 팀 규칙(CONTRIBUTING 6절)에 따라 git에 올리지 않는다. 위 스크립트와 결과 문서가 읽는 파일은 모두 이 폴더에 있어야 한다.
+
+- 현재 보관 위치: 실험을 돌린 PC의 작업 폴더(`experiments/ballistics/data/`)에만 있다. 팀 공용 보관 위치(README "데이터·모델 가중치" 절)는 아직 정해지지 않았다. 정해지면 이 절과 README를 함께 고친다.
+- 크기: 58개 파일, 약 6.8 MB.
+
+| 파일 (날짜·시각 접미사 생략) | 개수 | 내용 | 쓰는 곳 |
+|---|---|---|---|
+| `shots.csv` | 1 | 탄도 실험 전체 사격 기록 (발사 각도, 위치, 착탄점) | `fit_constants`, `check_slope`, 비교·재피팅 스크립트 |
+| `info_*.csv` | 15 | 실험 중 /info 전체 기록 | `fit_constants`(정밀 각도·자세) |
+| `raw_*.jsonl` | 15 | 시뮬레이터 요청·응답 원문 (`run_experiment`가 기록) | 재확인용, 읽는 스크립트 없음 |
+| `drive_*.csv`, `drive_act_*.csv` | 2씩 | 적 기동 예측용 무작위 주행 기록 | `predict_motion`, `lead_check` |
+| `aimres_*`, `aimloop_*`, `aiminfo_*.csv` | 1씩 | 조준 분해능 측정 | `aim_resolution` |
+| `leadfire_*.csv` (`_info`, `_tick` 포함) | 3·3·2 | 가상 이동 표적 리드 사격 | `leadfire_m0`, `vertical_miss`, `joint_fit3` |
+| `stray_bullets.csv` | 1 | 실험 흐름 밖에서 날아간 포탄 (`run_experiment`, `lead_fire`가 기록) | 확인용 |
+| `*_report*.md`, `fit_result.json` | 10 | 스크립트가 만든 중간 보고서와 피팅 결과 | 결과 문서의 근거 |
+| `dem/Terrain005.asc` | 1 | Flat And Hills 지형 DEM (5절) | `slope_plane`, `dem_*` |
