@@ -9,6 +9,7 @@
 | --- | --- |
 | `common/msgs/` | Pydantic 메시지 정의 (전차·C2 공용) |
 | `tank_autonomy/adapters/sim/` | 시뮬레이터 연동 HTTP 서버 (시뮬레이터가 호출하는 엔드포인트 10개, IDD 3장) |
+| `tank_autonomy/adapters/acoustic/` | 음향 센서 연동 HTTP 서버 (적 발사 사건·센서 하트비트 수신, IDD 6장) |
 | `tank_autonomy/adapters/c2_link/` | C2 WebSocket 연결 · 하트비트 · 재연결 · 두절 감지 |
 | `tank_autonomy/sense/perception/` | ① 인지: F1 탐지 · F2 포구 방향 · F3 거리·위치 |
 | `tank_autonomy/sense/tracking/` | ① 인지: F6 적 이동 추적 · 재출현 예측 |
