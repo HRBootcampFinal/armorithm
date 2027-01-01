@@ -2,7 +2,7 @@
 
 **팀 논의용 · 2027-01-01 개정 · 탄도 상수, 조준 분해능, 적 기동 예측, 리드 계산, 상수 재피팅·측정 기준, 팀원 모델 비교 반영**
 
-원본: `Studio541_모델링_접근법_검토.md` (다중 출력 회귀, 하이브리드 모델링, 고정점 반복법 비교 초안)
+원본: [studio541_modeling_review_original.md](studio541_modeling_review_original.md) (원래 파일명 `Studio541_모델링_접근법_검토.md`. 다중 출력 회귀, 하이브리드 모델링, 고정점 반복법 비교 초안)
 근거 자료: [experiments/ballistics/results.md](../experiments/ballistics/results.md), 모델 코드 [experiments/ballistics/ballistics.py](../experiments/ballistics/ballistics.py), 진행 상황과 남은 일 [experiments/ballistics/ROADMAP.md](../experiments/ballistics/ROADMAP.md)
 
 ## 0. 개정 요약
