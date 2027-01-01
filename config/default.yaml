@@ -18,3 +18,15 @@ threat:
 
 fire_approval:
   valid_s: null                     # 승인 유효 시간. 팀 결정 필요 (TBD)
+
+acoustic:                           # 음향 센서 연동 (IF-04, IDD 6장). 우선순위 2
+  enabled: false                    # false면 센서 서버를 열지 않고 sensor_link = none
+  host: 0.0.0.0
+  port: 5200                        # 시뮬레이터 포트(5000)·적 포트(5100)와 다른 포트
+  min_confidence: 0.6               # 이보다 낮은 탐지는 기록만 (TBD-55, TS-12로 결정)
+  heartbeat_timeout_s: 3.0          # 센서 하트비트가 이 시간 없으면 끊김 (TBD-56)
+
+enemy_reload:                       # 적 장전 상태 추정 (SRS-1-THR-008)
+  reload_s: 6.0                     # 장전 시간 (TBD-17, 실측 약 6.0초, 반복 측정 필요)
+  margin_s: 1.0                     # 장전 완료를 일찍 잡는 여유 (TBD-54)
+  cmd_period_s: 0.6                 # 명령 주기 오차 (실측 /get_action 571 ms, 0.5초 설정)
