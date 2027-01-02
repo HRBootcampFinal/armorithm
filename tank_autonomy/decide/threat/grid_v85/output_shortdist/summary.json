@@ -1,0 +1,764 @@
+[
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.9820937113832864,
+    "raw_sigma_deg": 1.9820937113832864,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.23334424287728,
+    "track_state": "OBSERVED",
+    "frame": 21,
+    "enemy_radius_m": 168.63127132715493,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.0,
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 66850,
+      "excluded": 700,
+      "terrain": 89,
+      "obstacle": 611,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 153,
+      "n_full": 153,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 316.39465180269883,
+      "los_envelope_m": 191.07203217970078,
+      "deg": 3.861
+    },
+    "muzzle_pitch_limits_deg": [
+      -3.2,
+      11.82
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 254.21,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 3.964,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 2701,
+      "L2": 20950,
+      "L3": 42499,
+      "NONE": 293850,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.4870568139664966,
+    "raw_sigma_deg": 1.4870568139664966,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.233269734299,
+    "track_state": "OBSERVED",
+    "frame": 25,
+    "enemy_radius_m": 164.0411915292043,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.00009536743164,
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 66391,
+      "excluded": 771,
+      "terrain": 130,
+      "obstacle": 641,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 152,
+      "n_full": 152,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 314.1650738444182,
+      "los_envelope_m": 190.10608998428194,
+      "deg": 3.562
+    },
+    "muzzle_pitch_limits_deg": [
+      -5.99,
+      9.04
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 208.21,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 2.974,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 129,
+      "L2": 24019,
+      "L3": 41472,
+      "NONE": 294380,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 0.8731812726047429,
+    "raw_sigma_deg": 0.8731812726047429,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.23310283515576,
+    "track_state": "OBSERVED",
+    "frame": 29,
+    "enemy_radius_m": 175.55885976771026,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.000308990478516,
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 66884,
+      "excluded": 664,
+      "terrain": 38,
+      "obstacle": 626,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 154,
+      "n_full": 154,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 320.36396874294724,
+      "los_envelope_m": 192.51128437102398,
+      "deg": 4.487
+    },
+    "muzzle_pitch_limits_deg": [
+      -7.9,
+      7.12
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 190.23,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 1.746,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 676,
+      "L2": 19184,
+      "L3": 46360,
+      "NONE": 293780,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 0.8729743921432802,
+    "raw_sigma_deg": 0.8729743921432802,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.23291507373887,
+    "track_state": "OBSERVED",
+    "frame": 33,
+    "enemy_radius_m": 182.99840652414514,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.00054931640625,
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 66358,
+      "excluded": 521,
+      "terrain": 42,
+      "obstacle": 479,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 153,
+      "n_full": 153,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 322.73056799003086,
+      "los_envelope_m": 196.97801587854758,
+      "deg": 5.192
+    },
+    "muzzle_pitch_limits_deg": [
+      -8.67,
+      6.37
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 188.06,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 1.746,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 580,
+      "L2": 18469,
+      "L3": 46788,
+      "NONE": 294163,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.5890603958730798,
+    "raw_sigma_deg": 1.5890603958730798,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.2327600961565,
+    "track_state": "OBSERVED",
+    "frame": 37,
+    "enemy_radius_m": 192.4451478455993,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.00074768066406,
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L2",
+      "lower": "L2",
+      "upper": "L2",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 67068,
+      "excluded": 560,
+      "terrain": 37,
+      "obstacle": 523,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 154,
+      "n_full": 154,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 321.4400208293123,
+      "los_envelope_m": 201.19036886146466,
+      "deg": 6.101
+    },
+    "muzzle_pitch_limits_deg": [
+      -10.71,
+      4.3
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 162.16,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 3.178,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 1533,
+      "L2": 11140,
+      "L3": 53835,
+      "NONE": 293492,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": false,
+    "clear_los": false,
+    "in_own_range": false,
+    "position_reason": "bbox truncated at image border",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": null,
+    "raw_sigma_deg": 1.2716045624611414,
+    "muzzle_status": "INVALID",
+    "axis_assumed": false,
+    "all_met": false,
+    "own_radius_m": 178.23258723664694,
+    "track_state": "LOST",
+    "frame": 41,
+    "enemy_radius_m": null,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.00096893310547,
+      "level": "J_HOLD",
+      "lower": "NONE",
+      "upper": "L1",
+      "reasons": [
+        "적 E: 트랙 Q_LOST (위치 없음) → 그 적의 구역 전체 J_HOLD"
+      ],
+      "trajectory": null
+    },
+    "own_cell": {
+      "level": "J_HOLD",
+      "lower": "NONE",
+      "upper": "L1",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": null,
+    "terrain_slope": null,
+    "muzzle_pitch_limits_deg": null,
+    "assumed": false,
+    "sector": null,
+    "counts": {
+      "L1": 0,
+      "L2": 0,
+      "L3": 0,
+      "NONE": 0,
+      "J_HOLD": 360000,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": [
+      "적 E: 트랙 Q_LOST (위치 없음) → 그 적의 구역 전체 J_HOLD"
+    ]
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.472964199597312,
+    "raw_sigma_deg": 1.472964199597312,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.2324084165772,
+    "track_state": "OBSERVED",
+    "frame": 45,
+    "enemy_radius_m": 222.23256927590404,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.001197814941406,
+      "level": "L3",
+      "lower": "L3",
+      "upper": "L3",
+      "reasons": [],
+      "trajectory": {
+        "checked": 1,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L3",
+      "lower": "L3",
+      "upper": "L3",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 65973,
+      "excluded": 455,
+      "terrain": 28,
+      "obstacle": 427,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 155,
+      "n_full": 155,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 320.2257434506239,
+      "los_envelope_m": 236.1171321407892,
+      "deg": 9.493
+    },
+    "muzzle_pitch_limits_deg": [
+      -14.48,
+      0.52
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 137.34,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 2.946,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 334,
+      "L2": 17236,
+      "L3": 47948,
+      "NONE": 294482,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.3947005542225217,
+    "raw_sigma_deg": 1.3947005542225217,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.23221767529571,
+    "track_state": "OBSERVED",
+    "frame": 49,
+    "enemy_radius_m": 202.44454927843654,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.001441955566406,
+      "level": "NONE",
+      "lower": "NONE",
+      "upper": "NONE",
+      "reasons": [],
+      "trajectory": {
+        "checked": 0,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "L3",
+      "lower": "L3",
+      "upper": "L3",
+      "cause": "E",
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 71419,
+      "excluded": 441,
+      "terrain": 42,
+      "obstacle": 399,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 149,
+      "n_full": 149,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 357.50048379318997,
+      "los_envelope_m": 221.7031797995585,
+      "deg": 7.57
+    },
+    "muzzle_pitch_limits_deg": [
+      -10.14,
+      4.94
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 129.81,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 2.789,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 405,
+      "L2": 28617,
+      "L3": 41956,
+      "NONE": 289022,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  },
+  {
+    "version": "8.5",
+    "map": "shortdist",
+    "cell_m": 0.5,
+    "shape": [
+      600,
+      600
+    ],
+    "in_camera": true,
+    "clear_los": true,
+    "in_own_range": true,
+    "position_reason": "",
+    "turret_from": "CW",
+    "cw_known": true,
+    "applied_sigma_deg": 1.2311807665005248,
+    "raw_sigma_deg": 1.2311807665005248,
+    "muzzle_status": "KNOWN",
+    "axis_assumed": false,
+    "all_met": true,
+    "own_radius_m": 178.2321133637125,
+    "track_state": "OBSERVED",
+    "frame": 53,
+    "enemy_radius_m": 203.73393300774848,
+    "own_point": {
+      "x": 110.0,
+      "z": 60.0015754699707,
+      "level": "NONE",
+      "lower": "NONE",
+      "upper": "NONE",
+      "reasons": [],
+      "trajectory": {
+        "checked": 0,
+        "excluded": 0,
+        "terrain": 0,
+        "obstacle": 0,
+        "physics_available": true
+      }
+    },
+    "own_cell": {
+      "level": "NONE",
+      "lower": "NONE",
+      "upper": "NONE",
+      "cause": null,
+      "occupied": false
+    },
+    "trajectory": {
+      "checked": 72802,
+      "excluded": 472,
+      "terrain": 68,
+      "obstacle": 404,
+      "physics_available": true
+    },
+    "terrain_slope": {
+      "method": "plane_fit",
+      "radius_m": 3.5,
+      "n_cells": 156,
+      "n_full": 156,
+      "clipped": false,
+      "failure": null,
+      "uphill_az_deg": 1.4030694153996934,
+      "los_envelope_m": 222.13478708730887,
+      "deg": 7.554
+    },
+    "muzzle_pitch_limits_deg": [
+      -9.71,
+      5.37
+    ],
+    "assumed": false,
+    "sector": {
+      "center_deg": 129.55,
+      "center_is_assumed": false,
+      "back_center_deg": null,
+      "l1_half_deg": 2.462,
+      "l1_widen_max_deg": 0.0,
+      "l2_half_deg": 60.0,
+      "l2_horizon_s_fixed": 1.5,
+      "direction_uncertain": false
+    },
+    "counts": {
+      "L1": 356,
+      "L2": 29848,
+      "L3": 42126,
+      "NONE": 287670,
+      "J_HOLD": 0,
+      "J_NOT_CONFIGURED": 0
+    },
+    "reasons": []
+  }
+]

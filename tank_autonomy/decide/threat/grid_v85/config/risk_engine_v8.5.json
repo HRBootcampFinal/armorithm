@@ -1,0 +1,89 @@
+{
+  "config_schema": "c104.risk_engine.config/1",
+  "param_version": "8.5",
+  "session": {
+    "reset_confirm_n": 3,
+    "reset_time_max_s": 2.0,
+    "max_sim_ahead_s": 2.0
+  },
+  "freshness": {
+    "own_stale_after_s": 1.5,
+    "track_stale_after_s": 1.5
+  },
+  "bounds": {
+    "x_min": 0.0,
+    "x_max": 300.0,
+    "z_min": 0.0,
+    "z_max": 300.0,
+    "y_range": null
+  },
+  "perception": {
+    "min_confidence": null
+  },
+  "input": {
+    "mode": "simulation",
+    "action_stale_after_s": 1.5,
+    "speed_min_dt_s": 0.3,
+    "freeze": {
+      "info_pos_repeat_n": 2,
+      "cross_info_n": 2,
+      "pos_tol_m": 0.05,
+      "turret_tol_deg": 0.5,
+      "action_identical_max_s": 3.5,
+      "track_obs_repeat_n": 2,
+      "move_min_weight": 0.2,
+      "move_settle_s": 1.0,
+      "brake_decel_max_m_s2": 30.2,
+      "start_tol_m": 5.0,
+      "pitch_limit_margin_deg": 1.0,
+      "slope_window_m": 4.0
+    }
+  },
+  "turret_local": {
+    "yaw_rate_deg_s_per_weight": 40.0,
+    "pitch_rate_deg_s": 5.0,
+    "pitch_min_deg": -5.0,
+    "pitch_max_deg": 10.0,
+    "pitch_limits_frame": "hull"
+  },
+  "own_vehicle": {
+    "reload_s": 6.01,
+    "max_speed_fwd_m_s_per_weight": 19.44,
+    "max_speed_rev_m_s": 8.3,
+    "accel_fwd_m_s2_per_weight": 2.4,
+    "ammo": null,
+    "health_drop_on_hit": null
+  },
+  "zones": {
+    "cell_m": 0.5,
+    "eye_height_m": 2.7,
+    "target_height_m": 1.5,
+    "los_step_m": 0.5,
+    "obstacle_offset_x_m": 0,
+    "l1_k_sigma": 2.0,
+    "base_dispersion_deg": 0.0,
+    "l2_horizon_s": 1.5,
+    "l2_max_weight": 1.0,
+    "muzzle_speed_m_s": 57.9,
+    "gravity_m_s2": 9.81,
+    "tilt_slope_radius_m": 4.0,
+    "l3_range_mode": "max_reach",
+    "l3_requires_hittable": true,
+    "lost_track_policy": {
+      "applies_to": [
+        "Q_PREDICTED",
+        "Q_LOST"
+      ],
+      "assume_aimed_at_own": true,
+      "conservative_when_unknown": true
+    },
+    "tilt_slope_method": "plane_fit",
+    "tilt_plane_radius_m": 3.5,
+    "physics_unknown_keeps_lower_bound": true,
+    "obstacle_boundary": {
+      "method": "box_segment_translation",
+      "margin_m": 0.71
+    }
+  },
+  "camera_vfov_deg": 28.0
+}

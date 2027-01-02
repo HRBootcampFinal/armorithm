@@ -1,3 +1,5 @@
+**V8.5** · [0.5m 위협구역 엔진과 실행 가이드](grid_v85/README.md) · [모델 포함 패키지](https://github.com/HRBootcampFinal/armorithm/releases/tag/v8.5)
+
 # 위협 구역 판단 모델 (L1·L2·L3)
 
 C1.04 위험 판단 중 **위협 구역 판단 모델**이다. 적 트랙(위치·포구 방위)과 지형·장애물을 받아, 맵 전체 칸마다 "아군이 이 칸에 있다면 적에게 얼마나 노출되는가"를 L1·L2·L3로 매긴 지도(`ThreatGrid`)를 만든다.

@@ -1,0 +1,29 @@
+longdist 맵 0.5 m DSM (라이다 실측, 300 x 300 m, 600 x 600 칸)
+
+[파일]
+dsm.asc / dsm.npy              지표면 높이 (지형 + 건물 + 나무), m
+obstacle_height.asc / .npy     지면에서의 장애물 높이, m
+dem.asc / dem.npy              지면 높이. 원래 DEM(약 0.59 m 간격)을 0.5 m 로 보간한 값
+scanned.asc / .npy             라이다 점이 있는 칸 표시
+dsm.png                        DSM 그림
+dsm05_3d.html                  DSM 3D 보기 (칸마다 점 1개라 벽면은 안 보임)
+pointcloud3d.html              전체 라이다 점구름 3D 보기 (벽면 포함, 0.4 m 마다 1점)
+html 파일은 더블클릭하면 브라우저에서 열립니다.
+
+[좌표]
+x, z : 시뮬레이터(Unity) 좌표 0~300 m, 높이 = y. /info 의 playerPos 와 같은 좌표계
+방위각 0 = +z(북), 시계 방향
+
+[읽는 법]
+npy : 배열 [iz, ix], 첫 행이 z=0(남쪽)
+      import numpy as np
+      dsm = np.load("dsm.npy")
+      h = dsm[int(z * 2), int(x * 2)]
+asc : ESRI ASCII Grid, 첫 행이 북쪽 (QGIS 등에서 바로 열림)
+점이 없는 칸: npy 는 NaN. asc 는 파일 머리말의 NODATA_value 를 확인하세요.
+
+[주의]
+- 전체 360,000칸 중 124칸(0.03%)은 점이 없습니다.
+- DSM 은 칸 안의 가장 높은 점입니다.
+- 같은 라이다로 두 번 잰 값은 대부분 일치했지만, 별도 기준 자료로 DSM 정확도를 검증한 것은 아닙니다.
+- 맵이 수정되면 다시 측정해야 합니다.
