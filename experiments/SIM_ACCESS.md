@@ -64,7 +64,7 @@ reg add "HKCU\Software\BANGBAEDONG VALLEY Co.,Ltd\tank challenge" /v TerrainInde
 - **포탑 각도 정의:** `playerTurretX`는 포탑 몸체(차체와 함께 기욺)의 월드 방위, `playerTurretY`는 포신의 월드 고각이다. 차체가 기울면 포신 실제 방위가 `playerTurretX`와 최대 2° 다르다. 변환은 `experiments/ballistics/ballistics.py`의 `barrel_direction()`.
 - **경사에서 쏠 때:** 고각 목표는 `reported_elevation()`으로 차체 기준 고각(-5~+10° 안)에서 만들어야 한계에 안 걸린다. 몇몇 경사 자리에서는 정지해도 차체가 ±0.5° 계속 떨린다. 자리를 몇 m 옮기면 멈춘다.
 - **포탑이 목표 언저리에서 ±1° 흔들려 안 멈출 때:** 최소 회전 한 틱(약 2.1°) 때문이다. 10초 넘게 못 맞추면 허용오차를 1.6°로 넓힌다(`run_experiment.py`).
-- **적 전차:** `/init`의 `rdStartX/Z` 자리에 차체 방위 180°로 선다(Simulation 모드, 움직이지 않음). 적중 1발에 체력 10(경사면은 5)이 줄고, 0이 돼도 그 자리에 남아 계속 맞는다. 적에 맞은 발의 `/update_bullet` 좌표는 충돌면 접촉점이다.
+- **적 전차:** `/init`의 `rdStartX/Z` 자리에 차체 방위 180°로 선다(Simulation 모드, 움직이지 않음). 적중 1발에 체력 10(경사면은 5)이 줄고, 0이 돼도 그 자리에 남아 계속 맞는다. 적에 맞은 발의 `/update_bullet` 좌표는 충돌면 접촉점이 아니라 포탄 위치(`Bullet.OnTriggerEnter`의 `transform.position`)다. 상자 충돌체(적 전차·장애물) 명중은 모델 궤적보다 1.49 × 높이 / 거리(m)만큼 낮게 찍힌다(ballistics/ROADMAP.md 2.8절).
 - **서버 재시작:** `run_experiment.py --from N`으로 N번째 발부터 이어 쏜다(`/init` 없이 `[attach]`).
 - **`/init` 실패:** 서버를 먼저 켰는데도 시뮬레이터 첫 `/init`이 `Cannot connect`로 실패할 때가 있다. Run → Restart로 해결된다.
 
