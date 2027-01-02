@@ -1,0 +1,5 @@
+{"terrainIndex":3,"obstacles":[
+{"prefabName":"Target001_0","position":{"x":150.0,"y":8.0,"z":170.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0}},
+{"prefabName":"Target001_1","position":{"x":180.0,"y":8.0,"z":150.0},"rotation":{"x":0.0,"y":0.70710678,"z":0.0,"w":0.70710678}},
+{"prefabName":"Target001_2","position":{"x":100.0,"y":8.0,"z":150.0},"rotation":{"x":0.0,"y":-0.70710678,"z":0.0,"w":0.70710678}}
+]}

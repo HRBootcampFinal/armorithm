@@ -11,6 +11,7 @@ dependencies = [          # 모든 PC 공통
 [project.optional-dependencies]
 tank = [                  # 전차 자율 SW PC
     "numpy>=2.0",
+    "scipy>=1.14",        # 탄도 상수 피팅 (experiments/ballistics)
     "httpx>=0.28",        # 시뮬레이터 HTTP API
     "websockets>=14.0",   # C2 서버 연결
     # torch, ultralytics(YOLO)는 GPU PC의 CUDA 버전 확인 후 추가
